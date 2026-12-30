@@ -67,7 +67,7 @@ public:
 private:
     EditorUI* m_ui = nullptr;
 
-    GameObjectArray* selectedObjects() {
+    CCArray* selectedObjects() {
         auto selected = m_ui ? m_ui->getSelectedObjects() : nullptr;
         if (!selected || selected->count() == 0) {
             Notification::create("Select objects in the editor first", NotificationIcon::Warning)->show();
