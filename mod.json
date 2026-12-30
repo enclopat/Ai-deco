@@ -1,0 +1,14 @@
+{
+  "geode": ">=v4.0.0",
+  "gd": {
+    "android": "2.2081"
+  },
+  "id": "enclopat.ai-deco",
+  "name": "AI Deco",
+  "version": "0.1.0",
+  "developer": "Enclopat",
+  "description": "AI-assisted decoration tools for the Geometry Dash editor. Initial Android integration test build.",
+  "dependencies": {
+    "geode.node-ids": ">=v1.23.3"
+  }
+}
