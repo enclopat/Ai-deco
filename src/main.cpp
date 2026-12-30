@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <Geode/modify/CreatorLayer.hpp>
 #include <unordered_map>
 
 using namespace geode::prelude;
@@ -218,5 +219,47 @@ class $modify(AIDecoEditorUI, EditorUI) {
     void onRatedToggle(CCObject*) {
         if (m_fields->m_panel) m_fields->m_panel->setVisible(false);
         if (m_fields->m_ratedPanel) m_fields->m_ratedPanel->setVisible(!m_fields->m_ratedPanel->isVisible());
+    }
+};
+
+
+class $modify(AIDecoCreatorLayer, CreatorLayer) {
+    bool init() {
+        if (!CreatorLayer::init()) return false;
+
+        auto menu = this->getChildByID("creator-buttons-menu");
+        if (!menu) return true;
+
+        auto featured = menu->getChildByID("featured-button");
+        if (!featured) return true;
+
+        // Make room immediately to the right of Featured by shifting the
+        // remaining buttons on that row one grid slot to the right.
+        auto featuredPos = featured->getPosition();
+        for (auto id : {"lists-button", "paths-button", "map-packs-button", "search-button"}) {
+            if (auto item = menu->getChildByID(id)) {
+                auto pos = item->getPosition();
+                if (std::abs(pos.y - featuredPos.y) < 2.f) {
+                    item->setPositionX(pos.x + 190.f);
+                }
+            }
+        }
+
+        auto sprite = ButtonSprite::create("Rated Levels", "goldFont.fnt", "GJ_button_01.png", .48f);
+        auto button = CCMenuItemSpriteExtra::create(
+            sprite, this, menu_selector(AIDecoCreatorLayer::onRatedLevels)
+        );
+        button->setID("rated-levels-button"_spr);
+        button->setPosition({featuredPos.x + 190.f, featuredPos.y});
+        menu->addChild(button);
+        return true;
+    }
+
+    void onRatedLevels(CCObject*) {
+        FLAlertLayer::create(
+            "Rated Levels",
+            "This is your local rating hub. To rate one of your levels, open it in the editor and use the Rated Levels button there. Ratings are saved on this device and do not give official online stars.",
+            "Close"
+        )->show();
     }
 };
