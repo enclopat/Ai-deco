@@ -92,8 +92,8 @@ public:
                 self->setAnswer("The AI server returned an error. Check the server URL and try again.");
                 return;
             }
-            auto answer = response.string().unwrapOr("The server returned an empty answer.");
-            self->setAnswer(answer);
+            auto text = response.string().unwrapOr("The server returned an empty answer.");
+            self->setAnswer(text);
         });
     }
 
@@ -108,60 +108,53 @@ private:
     }
 };
 
-// Adds the small GD AI shortcut to menu layers that contain a real multi-button menu.
-class $modify(GDAIAllMenus, CCLayer) {
+class $modify(GDAILayer, CCLayer) {
+    struct Fields {
+        GDChatPanel* panel = nullptr;
+        bool installed = false;
+    };
+
     void onEnter() {
         CCLayer::onEnter();
 
-        if (getChildByID("gd-ai-shortcut-menu"_spr)) return;
+        if (m_fields->installed) return;
+        auto scene = CCDirector::get()->getRunningScene();
+        if (!scene || this->getParent() != scene) return;
 
-        bool hasMenu = false;
-        auto children = getChildren();
-        if (children) {
-            for (unsigned int i = 0; i < children->count(); i++) {
-                auto node = typeinfo_cast<CCMenu*>(children->objectAtIndex(i));
-                if (node && node->getChildrenCount() >= 2) {
-                    hasMenu = true;
-                    break;
-                }
-            }
-        }
-        if (!hasMenu) return;
+        m_fields->installed = true;
+        auto win = CCDirector::get()->getWinSize();
 
-        auto iconPath = Mod::get()->getResourcesDir() / "gd-ai.png";
-        auto icon = CCSprite::create(iconPath.string().c_str());
-        if (!icon) {
-            log::warn("GD AI icon resource could not be loaded");
+        auto sprite = CCSprite::create("gd-ai-logo.png");
+        if (!sprite) {
+            log::warn("GD AI logo resource could not be loaded");
             return;
         }
-
-        auto menu = CCMenu::create();
-        menu->setID("gd-ai-shortcut-menu"_spr);
-        menu->setPosition({0.f, 0.f});
-        addChild(menu, 999);
+        sprite->setScale(.48f);
 
         auto button = CCMenuItemSpriteExtra::create(
-            icon, this, menu_selector(GDAIAllMenus::onToggleGDAI)
+            sprite, this, menu_selector(GDAILayer::onToggleGDAI)
         );
-        button->setScale(.24f);
-        auto win = CCDirector::get()->getWinSize();
-        button->setPosition({win.width - 32.f, win.height - 32.f});
-        menu->addChild(button);
+        button->setID("gd-ai-open-button"_spr);
 
-        auto panel = GDChatPanel::create();
-        if (panel) {
-            panel->setID("gd-ai-chat-panel"_spr);
-            panel->setPosition({
+        auto menu = CCMenu::createWithItem(button);
+        menu->setID("gd-ai-menu-button"_spr);
+        menu->setPosition({0.f, 0.f});
+        button->setPosition({win.width - 27.f, win.height - 27.f});
+        this->addChild(menu, 1000);
+
+        m_fields->panel = GDChatPanel::create();
+        if (m_fields->panel) {
+            m_fields->panel->setPosition({
                 (win.width - 300.f) / 2.f,
                 (win.height - 230.f) / 2.f
             });
-            panel->setVisible(false);
-            addChild(panel, 1000);
+            m_fields->panel->setVisible(false);
+            this->addChild(m_fields->panel, 1001);
         }
     }
 
     void onToggleGDAI(CCObject*) {
-        auto panel = getChildByID("gd-ai-chat-panel"_spr);
-        if (panel) panel->setVisible(!panel->isVisible());
+        if (m_fields->panel)
+            m_fields->panel->setVisible(!m_fields->panel->isVisible());
     }
 };
