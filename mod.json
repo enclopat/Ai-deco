@@ -1,15 +1,17 @@
 {
   "geode": "6.2.0",
-  "gd": {
-    "android": "2.2091"
-  },
-  "id": "enclopat.ai-deco",
-  "name": "AI Deco + Rated Levels",
-  "version": "1.5.0",
+  "gd": { "android": "2.2091" },
+  "id": "enclopat.gd-ai",
+  "name": "GD AI",
+  "version": "1.0.0",
   "developer": "Enclopat",
-  "description": "Editor decoration tools plus owner-controlled local ratings, completion rewards in Circles, and an icon shop.",
-  "icon": "icon.png",
-  "dependencies": {
-    "geode.node-ids": ">=v1.23.3"
+  "description": "An online AI assistant for Geometry Dash. Ask questions about mechanics, editor tools, achievements and gameplay.",
+  "settings": {
+    "server-url": {
+      "type": "string",
+      "name": "AI Server URL",
+      "description": "Your secure GD AI proxy URL. Do not put an API key here.",
+      "default": ""
+    }
   }
 }
