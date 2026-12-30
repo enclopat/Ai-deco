@@ -3,9 +3,9 @@
   "gd": { "android": "2.2091" },
   "id": "enclopat.ai-deco",
   "name": "AI Deco",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "developer": "Enclopat",
-  "description": "AI Deco editor tab with one-tap glow and outline decoration tools.",
+  "description": "Editor decoration presets for selected objects: Modern, Glow, Cyber, Hell, Minimal and Outlines.",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
   }
