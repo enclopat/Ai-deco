@@ -1,5 +1,5 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/CCLayer.hpp>
 #include <Geode/utils/web.hpp>
 
 using namespace geode::prelude;
@@ -92,8 +92,8 @@ public:
                 self->setAnswer("The AI server returned an error. Check the server URL and try again.");
                 return;
             }
-            auto text = response.string().unwrapOr("The server returned an empty answer.");
-            self->setAnswer(text);
+            auto answer = response.string().unwrapOr("The server returned an empty answer.");
+            self->setAnswer(answer);
         });
     }
 
@@ -108,41 +108,60 @@ private:
     }
 };
 
-class $modify(GDAIMenuLayer, MenuLayer) {
-    struct Fields {
-        GDChatPanel* panel = nullptr;
-    };
+// Adds the small GD AI shortcut to menu layers that contain a real multi-button menu.
+class $modify(GDAIAllMenus, CCLayer) {
+    void onEnter() {
+        CCLayer::onEnter();
 
-    bool init() {
-        if (!MenuLayer::init()) return false;
+        if (getChildByID("gd-ai-shortcut-menu"_spr)) return;
 
-        auto menu = this->getChildByID("main-menu");
-        if (!menu) menu = this->getChildByID("main-menu-layer");
-        if (!menu) return true;
+        bool hasMenu = false;
+        auto children = getChildren();
+        if (children) {
+            for (unsigned int i = 0; i < children->count(); i++) {
+                auto node = typeinfo_cast<CCMenu*>(children->objectAtIndex(i));
+                if (node && node->getChildrenCount() >= 2) {
+                    hasMenu = true;
+                    break;
+                }
+            }
+        }
+        if (!hasMenu) return;
 
-        auto sprite = ButtonSprite::create("GD AI", "goldFont.fnt", "GJ_button_01.png", .7f);
+        auto iconPath = Mod::get()->getResourcesDir() / "gd-ai.png";
+        auto icon = CCSprite::create(iconPath.string().c_str());
+        if (!icon) {
+            log::warn("GD AI icon resource could not be loaded");
+            return;
+        }
+
+        auto menu = CCMenu::create();
+        menu->setID("gd-ai-shortcut-menu"_spr);
+        menu->setPosition({0.f, 0.f});
+        addChild(menu, 999);
+
         auto button = CCMenuItemSpriteExtra::create(
-            sprite, this, menu_selector(GDAIMenuLayer::onToggleGDAI)
+            icon, this, menu_selector(GDAIAllMenus::onToggleGDAI)
         );
-        button->setID("gd-ai-open-button"_spr);
-        button->setPosition({-150.f, -85.f});
+        button->setScale(.24f);
+        auto win = CCDirector::get()->getWinSize();
+        button->setPosition({win.width - 32.f, win.height - 32.f});
         menu->addChild(button);
 
-        m_fields->panel = GDChatPanel::create();
-        if (m_fields->panel) {
-            auto win = CCDirector::get()->getWinSize();
-            m_fields->panel->setPosition({
+        auto panel = GDChatPanel::create();
+        if (panel) {
+            panel->setID("gd-ai-chat-panel"_spr);
+            panel->setPosition({
                 (win.width - 300.f) / 2.f,
                 (win.height - 230.f) / 2.f
             });
-            m_fields->panel->setVisible(false);
-            this->addChild(m_fields->panel, 100);
+            panel->setVisible(false);
+            addChild(panel, 1000);
         }
-        return true;
     }
 
     void onToggleGDAI(CCObject*) {
-        if (m_fields->panel)
-            m_fields->panel->setVisible(!m_fields->panel->isVisible());
+        auto panel = getChildByID("gd-ai-chat-panel"_spr);
+        if (panel) panel->setVisible(!panel->isVisible());
     }
 };

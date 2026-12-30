@@ -3,7 +3,7 @@
   "gd": { "android": "2.2091" },
   "id": "enclopat.gd-ai",
   "name": "GD AI",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "developer": "Enclopat",
   "description": "An online AI assistant for Geometry Dash. Ask questions about mechanics, editor tools, achievements and gameplay.",
   "settings": {
