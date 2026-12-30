@@ -212,6 +212,11 @@ class $modify(AIDecoEditorUI, EditorUI) {
         return true;
     }
     void onAIDecoToggle(CCObject*) {
+        if (m_fields->m_ratedPanel) m_fields->m_ratedPanel->setVisible(false);
         if (m_fields->m_panel) m_fields->m_panel->setVisible(!m_fields->m_panel->isVisible());
+    }
+    void onRatedToggle(CCObject*) {
+        if (m_fields->m_panel) m_fields->m_panel->setVisible(false);
+        if (m_fields->m_ratedPanel) m_fields->m_ratedPanel->setVisible(!m_fields->m_ratedPanel->isVisible());
     }
 };
