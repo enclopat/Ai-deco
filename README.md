@@ -16,3 +16,6 @@ A standalone Geometry Dash Geode mod for Android64 / Geometry Dash 2.2091.
 The mod intentionally contains no provider API key. Deploy a private HTTPS proxy (for example, the Cloudflare Worker in `server/worker.js`), store the provider key as a server-side secret, then set the proxy URL in Geode's GD AI mod settings.
 
 The proxy accepts JSON: `{"question":"...","game":"Geometry Dash"}` and responds with plain text. Never place a provider API key in the mod, its settings, or a public repository.
+
+
+Version 1.1.0 source update.
