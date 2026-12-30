@@ -83,7 +83,6 @@ public:
 
         auto request = web::WebRequest()
             .header("Content-Type", "application/json")
-            .timeout(std::chrono::seconds(45))
             .bodyJSON(body);
 
         Ref<GDChatPanel> self(this);
