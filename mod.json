@@ -4,10 +4,10 @@
     "android": "2.2091"
   },
   "id": "enclopat.ai-deco",
-  "name": "AI Deco",
-  "version": "1.3.1",
+  "name": "AI Deco + Rated Levels",
+  "version": "1.4.0",
   "developer": "Enclopat",
-  "description": "Decoration presets with preview, apply, undo, intensity and outline tools.",
+  "description": "Editor decoration tools plus owner-controlled local ratings for layouts and decorated levels.",
   "icon": "icon.png",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
