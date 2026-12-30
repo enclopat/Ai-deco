@@ -352,7 +352,7 @@ class $modify(RatedLevelsInfoLayer, LevelInfoLayer) {
     }
     void onSaveRating(CCObject*) {
         if (!m_level) return;
-        auto key = "rated-level-" + std::to_string(m_level->m_levelID.random - m_level->m_levelID.seed);
+        auto key = std::string("rated-level-") + m_level->m_levelName;
         static char const* names[] = {"Easy","Normal","Hard","Harder","Insane","Easy Demon","Medium Demon","Hard Demon","Insane Demon","Extreme Demon"};
         auto value = std::string(names[m_fields->m_diff]) + "|" + std::to_string(m_fields->m_stars);
         Mod::get()->setSavedValue<std::string>(key, value);
@@ -368,15 +368,17 @@ class $modify(RatedLevelsRewardLayer, PlayLayer) {
     void levelComplete() {
         PlayLayer::levelComplete();
         if (!m_level) return;
-        auto id = m_level->m_levelID.random - m_level->m_levelID.seed;
-        auto key = std::string("rated-level-") + std::to_string(id);
+        auto levelKey = m_level->m_levelName;
+        auto key = std::string("rated-level-") + levelKey;
         auto rating = Mod::get()->getSavedValue<std::string>(key, "");
         if (rating.empty()) return;
-        auto paidKey = std::string("circle-reward-claimed-") + std::to_string(id);
+        auto paidKey = std::string("circle-reward-claimed-") + levelKey;
         if (Mod::get()->getSavedValue<bool>(paidKey, false)) return;
         int difficulty = 0;
         auto split = rating.find('|');
-        if (split != std::string::npos) difficulty = std::clamp(std::atoi(rating.substr(0, split).c_str()), 0, 9);
+        auto difficultyName = rating.substr(0, split);
+        static char const* names[] = {"Easy","Normal","Hard","Harder","Insane","Easy Demon","Medium Demon","Hard Demon","Insane Demon","Extreme Demon"};
+        for (int i = 0; i < 10; ++i) if (difficultyName == names[i]) difficulty = i;
         static int rewards[] = {10,15,20,30,40,50,60,75,90,100};
         int reward = rewards[difficulty];
         int balance = Mod::get()->getSavedValue<int>("circles", 0);
