@@ -120,8 +120,76 @@ private:
     }
 };
 
+
+class RatedLevelsPanel : public CCNode {
+public:
+    bool init(LevelEditorLayer* layer) {
+        if (!CCNode::init()) return false;
+        m_layer = layer;
+        setContentSize({210.f, 210.f});
+        auto bg = CCScale9Sprite::create("GJ_square01.png");
+        bg->setContentSize({210.f, 210.f}); bg->setPosition({105.f,105.f}); addChild(bg);
+        auto title = CCLabelBMFont::create("RATED LEVELS", "goldFont.fnt");
+        title->setScale(.48f); title->setPosition({105.f,190.f}); addChild(title);
+        m_levelLabel = CCLabelBMFont::create("Current level", "bigFont.fnt");
+        m_levelLabel->setScale(.32f); m_levelLabel->setPosition({105.f,166.f}); addChild(m_levelLabel);
+        auto menu=CCMenu::create(); menu->setPosition({0,0}); addChild(menu);
+        auto add=[&](char const* text,float x,float y,SEL_MenuHandler fn){
+            auto s=ButtonSprite::create(text,"goldFont.fnt","GJ_button_01.png",.43f);
+            auto b=CCMenuItemSpriteExtra::create(s,this,fn); b->setPosition({x,y}); menu->addChild(b);
+        };
+        add("Difficulty",52,130,menu_selector(RatedLevelsPanel::cycleDifficulty));
+        add("Stars",158,130,menu_selector(RatedLevelsPanel::cycleStars));
+        add("Type",52,92,menu_selector(RatedLevelsPanel::cycleType));
+        add("Save Rating",158,92,menu_selector(RatedLevelsPanel::saveRating));
+        add("Close",105,35,menu_selector(RatedLevelsPanel::closePanel));
+        m_info=CCLabelBMFont::create("", "bigFont.fnt"); m_info->setScale(.34f); m_info->setPosition({105,62}); addChild(m_info);
+        updateLabels();
+        return true;
+    }
+    static RatedLevelsPanel* create(LevelEditorLayer* layer) {
+        auto p=new RatedLevelsPanel();
+        if(p && p->init(layer)){p->autorelease();return p;}
+        CC_SAFE_DELETE(p); return nullptr;
+    }
+    void cycleDifficulty(CCObject*) { m_difficulty=(m_difficulty+1)%10; updateLabels(); }
+    void cycleStars(CCObject*) { m_stars=m_stars>=10?1:m_stars+1; updateLabels(); }
+    void cycleType(CCObject*) { m_type=!m_type; updateLabels(); }
+    void saveRating(CCObject*) {
+        if (!m_layer || !m_layer->m_level) {
+            Notification::create("Open a level in the editor first", NotificationIcon::Warning)->show(); return;
+        }
+        auto name=m_layer->m_level->m_levelName;
+        if(name.empty()) name="Untitled";
+        std::string key="rated-level-"+name;
+        std::string value=std::to_string(m_difficulty)+"|"+std::to_string(m_stars)+"|"+(m_type?"Layout":"Decorated");
+        Mod::get()->setSavedValue<std::string>(key,value);
+        Notification::create("Your rating was saved on this device", NotificationIcon::Success)->show();
+        updateLabels();
+    }
+    void closePanel(CCObject*) { setVisible(false); }
+private:
+    LevelEditorLayer* m_layer=nullptr;
+    CCLabelBMFont* m_levelLabel=nullptr;
+    CCLabelBMFont* m_info=nullptr;
+    int m_difficulty=0;
+    int m_stars=1;
+    bool m_type=false;
+    void updateLabels() {
+        static char const* diffs[]={"Easy","Normal","Hard","Harder","Insane","Easy Demon","Medium Demon","Hard Demon","Insane Demon","Extreme Demon"};
+        if(m_info) {
+            auto s=std::string(diffs[m_difficulty])+"  |  "+std::to_string(m_stars)+" Stars\n"+(m_type?"Layout":"Decorated");
+            m_info->setString(s.c_str());
+        }
+        if(m_levelLabel && m_layer && m_layer->m_level) {
+            auto n=m_layer->m_level->m_levelName;
+            m_levelLabel->setString(n.empty()?"Untitled level":n.c_str());
+        }
+    }
+};
+
 class $modify(AIDecoEditorUI, EditorUI) {
-    struct Fields { AIDecoPanel* m_panel = nullptr; };
+    struct Fields { AIDecoPanel* m_panel = nullptr; RatedLevelsPanel* m_ratedPanel = nullptr; };
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) return false;
         auto win = CCDirector::get()->getWinSize();
@@ -134,7 +202,7 @@ class $modify(AIDecoEditorUI, EditorUI) {
         button->setID("ai-deco-tab"_spr); menu->addChild(button);
         m_fields->m_panel = AIDecoPanel::create(this);
         m_fields->m_panel->setPosition({win.width - 141.f, win.height * .55f - 125.f});
-        m_fields->m_panel->setVisible(false); addChild(m_fields->m_panel, 101);
+        m_fields->m_panel->setVisible(false); addChild(m_fields->m_panel, 101);\n        auto ratedSpr = ButtonSprite::create("Rated Levels", "goldFont.fnt", "GJ_button_02.png", .43f);\n        auto ratedBtn = CCMenuItemSpriteExtra::create(ratedSpr, this, menu_selector(AIDecoEditorUI::onRatedToggle));\n        ratedBtn->setPosition({win.width - 62.f, win.height * .55f - 42.f}); menu->addChild(ratedBtn);\n        m_fields->m_ratedPanel = RatedLevelsPanel::create(editorLayer);\n        m_fields->m_ratedPanel->setPosition({win.width - 150.f, win.height * .55f - 105.f});\n        m_fields->m_ratedPanel->setVisible(false); addChild(m_fields->m_ratedPanel, 102);
         return true;
     }
     void onAIDecoToggle(CCObject*) {
