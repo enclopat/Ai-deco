@@ -1,13 +1,11 @@
 {
   "geode": "6.2.0",
-  "gd": {
-    "android": "2.2091"
-  },
+  "gd": { "android": "2.2091" },
   "id": "enclopat.ai-deco",
   "name": "AI Deco",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "developer": "Enclopat",
-  "description": "AI-assisted decoration tools for the Geometry Dash editor. Initial Android integration test build.",
+  "description": "AI Deco editor tab with one-tap glow and outline decoration tools.",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
   }
