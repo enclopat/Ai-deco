@@ -246,6 +246,14 @@ class $modify(AIDecoCreatorLayer, CreatorLayer) {
         }
 
         auto sprite = ButtonSprite::create("Rated Levels", "goldFont.fnt", "GJ_button_01.png", .48f);
+        // Add a large star badge above the label so the tile has a visible icon.
+        auto ratedIcon = CCSprite::createWithSpriteFrameName("GJ_starBtn_001.png");
+        if (ratedIcon) {
+            ratedIcon->setScale(.72f);
+            ratedIcon->setPosition({sprite->getContentSize().width / 2.f,
+                                    sprite->getContentSize().height + 34.f});
+            sprite->addChild(ratedIcon, 5);
+        }
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(AIDecoCreatorLayer::onRatedLevels)
         );
