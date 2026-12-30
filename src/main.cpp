@@ -351,7 +351,7 @@ class $modify(RatedLevelsInfoLayer, LevelInfoLayer) {
     }
     void onSaveRating(CCObject*) {
         if (!m_level) return;
-        auto key = "rated-level-" + std::to_string(m_level->m_levelID.value());
+        auto key = "rated-level-" + std::to_string(m_level->m_levelID.random - m_level->m_levelID.seed);
         static char const* names[] = {"Easy","Normal","Hard","Harder","Insane","Easy Demon","Medium Demon","Hard Demon","Insane Demon","Extreme Demon"};
         auto value = std::string(names[m_fields->m_diff]) + "|" + std::to_string(m_fields->m_stars);
         Mod::get()->setSavedValue<std::string>(key, value);
