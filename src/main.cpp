@@ -202,7 +202,13 @@ class $modify(AIDecoEditorUI, EditorUI) {
         button->setID("ai-deco-tab"_spr); menu->addChild(button);
         m_fields->m_panel = AIDecoPanel::create(this);
         m_fields->m_panel->setPosition({win.width - 141.f, win.height * .55f - 125.f});
-        m_fields->m_panel->setVisible(false); addChild(m_fields->m_panel, 101);\n        auto ratedSpr = ButtonSprite::create("Rated Levels", "goldFont.fnt", "GJ_button_02.png", .43f);\n        auto ratedBtn = CCMenuItemSpriteExtra::create(ratedSpr, this, menu_selector(AIDecoEditorUI::onRatedToggle));\n        ratedBtn->setPosition({win.width - 62.f, win.height * .55f - 42.f}); menu->addChild(ratedBtn);\n        m_fields->m_ratedPanel = RatedLevelsPanel::create(editorLayer);\n        m_fields->m_ratedPanel->setPosition({win.width - 150.f, win.height * .55f - 105.f});\n        m_fields->m_ratedPanel->setVisible(false); addChild(m_fields->m_ratedPanel, 102);
+        m_fields->m_panel->setVisible(false); addChild(m_fields->m_panel, 101);
+        auto ratedSpr = ButtonSprite::create("Rated Levels", "goldFont.fnt", "GJ_button_02.png", .43f);
+        auto ratedBtn = CCMenuItemSpriteExtra::create(ratedSpr, this, menu_selector(AIDecoEditorUI::onRatedToggle));
+        ratedBtn->setPosition({win.width - 62.f, win.height * .55f - 42.f}); menu->addChild(ratedBtn);
+        m_fields->m_ratedPanel = RatedLevelsPanel::create(editorLayer);
+        m_fields->m_ratedPanel->setPosition({win.width - 150.f, win.height * .55f - 105.f});
+        m_fields->m_ratedPanel->setVisible(false); addChild(m_fields->m_ratedPanel, 102);
         return true;
     }
     void onAIDecoToggle(CCObject*) {
