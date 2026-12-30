@@ -2,6 +2,7 @@
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/CreatorLayer.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <unordered_map>
 
 using namespace geode::prelude;
@@ -359,5 +360,28 @@ class $modify(RatedLevelsInfoLayer, LevelInfoLayer) {
     }
     void onCloseRating(CCObject*) {
         if (m_fields->m_ratingMenu) m_fields->m_ratingMenu->setVisible(false);
+    }
+};
+
+
+class $modify(RatedLevelsRewardLayer, PlayLayer) {
+    void levelComplete() {
+        PlayLayer::levelComplete();
+        if (!m_level) return;
+        auto id = m_level->m_levelID.random - m_level->m_levelID.seed;
+        auto key = std::string("rated-level-") + std::to_string(id);
+        auto rating = Mod::get()->getSavedValue<std::string>(key, "");
+        if (rating.empty()) return;
+        auto paidKey = std::string("circle-reward-claimed-") + std::to_string(id);
+        if (Mod::get()->getSavedValue<bool>(paidKey, false)) return;
+        int difficulty = 0;
+        auto split = rating.find('|');
+        if (split != std::string::npos) difficulty = std::clamp(std::atoi(rating.substr(0, split).c_str()), 0, 9);
+        static int rewards[] = {10,15,20,30,40,50,60,75,90,100};
+        int reward = rewards[difficulty];
+        int balance = Mod::get()->getSavedValue<int>("circles", 0);
+        Mod::get()->setSavedValue<int>("circles", balance + reward);
+        Mod::get()->setSavedValue<bool>(paidKey, true);
+        Notification::create((std::string("+") + std::to_string(reward) + " Circles!").c_str(), NotificationIcon::Success)->show();
     }
 };
