@@ -5,9 +5,9 @@
   },
   "id": "enclopat.ai-deco",
   "name": "AI Deco + Rated Levels",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "developer": "Enclopat",
-  "description": "Editor decoration tools plus owner-controlled local ratings for layouts and decorated levels.",
+  "description": "Editor decoration tools plus owner-controlled local ratings, completion rewards in Circles, and an icon shop.",
   "icon": "icon.png",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
