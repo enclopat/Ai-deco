@@ -24,14 +24,10 @@ public:
         toggle->toggle(Mod::get()->getSettingValue<bool>("disable-shake"));
         auto menu = CCMenu::create(); menu->setPosition({0.f, 0.f}); menu->addChild(toggle); addChild(menu);
         auto noclipLabel = CCLabelBMFont::create("Noclip", "bigFont.fnt");
-        noclipLabel->setAnchorPoint({0.f, .5f});
-        noclipLabel->setPosition({25.f, 85.f});
-        noclipLabel->setScale(.55f);
-        noclipLabel->setColor(ccc3(255, 65, 65));
-        addChild(noclipLabel);
+        noclipLabel->setAnchorPoint({0.f, .5f}); noclipLabel->setPosition({25.f, 85.f});
+        noclipLabel->setScale(.55f); noclipLabel->setColor(ccc3(255, 65, 65)); addChild(noclipLabel);
         auto noclipToggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(EncloHacksPanel::onNoclip), .8f);
-        noclipToggle->setPosition({225.f, 85.f});
-        noclipToggle->toggle(Mod::get()->getSettingValue<bool>("noclip"));
+        noclipToggle->setPosition({225.f, 85.f}); noclipToggle->toggle(Mod::get()->getSettingValue<bool>("noclip"));
         menu->addChild(noclipToggle);
         auto note = CCLabelBMFont::create("Red = cheat hack", "chatFont.fnt");
         note->setPosition({135.f, 52.f}); note->setScale(.42f); addChild(note);
@@ -46,29 +42,85 @@ public:
         CC_SAFE_DELETE(ret); return nullptr;
     }
     void onShake(CCObject* sender) {
-        auto toggle = static_cast<CCMenuItemToggler*>(sender);
-        Mod::get()->setSettingValue<bool>("disable-shake", toggle->isToggled());
+        Mod::get()->setSettingValue<bool>("disable-shake", static_cast<CCMenuItemToggler*>(sender)->isToggled());
     }
     void onNoclip(CCObject* sender) {
-        auto toggle = static_cast<CCMenuItemToggler*>(sender);
-        Mod::get()->setSettingValue<bool>("noclip", toggle->isToggled());
+        Mod::get()->setSettingValue<bool>("noclip", static_cast<CCMenuItemToggler*>(sender)->isToggled());
     }
     void onClose(CCObject*) { setVisible(false); }
 };
 
-static CCNode* createEncloBall(CCObject* target, SEL_MenuHandler callback) {
-    auto circle = CCDrawNode::create();
-    circle->drawDot({22.f, 22.f}, 22.f, ccc4f(.12f, .12f, .16f, .92f));
-    circle->drawDot({22.f, 22.f}, 19.f, ccc4f(.28f, .12f, .42f, 1.f));
-    auto icon = CCSprite::create("GJ_hammerIcon_001.png");
-    if (!icon) icon = CCSprite::create("GJ_infoIcon_001.png");
-    if (icon) {
-        icon->setPosition({22.f, 22.f});
-        icon->setScale(.42f);
-        circle->addChild(icon);
+// A touch-controlled floating badge. Dragging moves it; a tap opens the panel.
+class EncloFloatingButton : public CCNode, public CCTargetedTouchDelegate {
+protected:
+    EncloHacksPanel* m_panel = nullptr;
+    bool m_touching = false;
+    bool m_moved = false;
+    CCPoint m_offset = CCPointZero;
+
+public:
+    bool init(EncloHacksPanel* panel) {
+        if (!CCNode::init()) return false;
+        m_panel = panel;
+        setContentSize({48.f, 48.f});
+        setAnchorPoint({.5f, .5f});
+
+        auto shadow = CCDrawNode::create();
+        shadow->drawDot({24.f, 24.f}, 23.f, ccc4f(0.f, 0.f, 0.f, .55f));
+        addChild(shadow);
+
+        auto circle = CCDrawNode::create();
+        circle->drawDot({24.f, 24.f}, 20.f, ccc4f(.30f, .10f, .48f, 1.f));
+        circle->drawDot({24.f, 24.f}, 17.f, ccc4f(.48f, .20f, .70f, 1.f));
+        addChild(circle);
+
+        // Distinct Enclo Hacks monogram instead of the unrelated hammer icon.
+        auto logo = CCLabelBMFont::create("E", "goldFont.fnt");
+        logo->setPosition({24.f, 24.f});
+        logo->setScale(1.05f);
+        addChild(logo);
+        return true;
     }
-    return CCMenuItemSpriteExtra::create(circle, target, callback);
-}
+    static EncloFloatingButton* create(EncloHacksPanel* panel) {
+        auto ret = new EncloFloatingButton();
+        if (ret && ret->init(panel)) { ret->autorelease(); return ret; }
+        CC_SAFE_DELETE(ret); return nullptr;
+    }
+    void onEnter() override {
+        CCNode::onEnter();
+        CCDirector::get()->getTouchDispatcher()->addTargetedDelegate(this, -128, true);
+    }
+    void onExit() override {
+        CCDirector::get()->getTouchDispatcher()->removeDelegate(this);
+        CCNode::onExit();
+    }
+    bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
+        if (!isVisible() || !isRunning()) return false;
+        auto local = convertTouchToNodeSpace(touch);
+        if (!CCRect(0.f, 0.f, 48.f, 48.f).containsPoint(local)) return false;
+        m_touching = true;
+        m_moved = false;
+        auto parentPoint = getParent()->convertToNodeSpace(touch->getLocation());
+        m_offset = parentPoint - getPosition();
+        return true;
+    }
+    void ccTouchMoved(CCTouch* touch, CCEvent*) override {
+        if (!m_touching) return;
+        auto parentPoint = getParent()->convertToNodeSpace(touch->getLocation());
+        auto next = parentPoint - m_offset;
+        auto win = CCDirector::get()->getWinSize();
+        next.x = std::clamp(next.x, 24.f, win.width - 24.f);
+        next.y = std::clamp(next.y, 24.f, win.height - 24.f);
+        if (next.getDistanceSq(getPosition()) > 9.f) m_moved = true;
+        setPosition(next);
+    }
+    void ccTouchEnded(CCTouch*, CCEvent*) override {
+        if (!m_touching) return;
+        m_touching = false;
+        if (!m_moved && m_panel) m_panel->setVisible(!m_panel->isVisible());
+    }
+    void ccTouchCancelled(CCTouch*, CCEvent*) override { m_touching = false; }
+};
 
 class $modify(EncloPlayLayer, PlayLayer) {
     struct Fields { EncloHacksPanel* panel = nullptr; bool added = false; };
@@ -84,22 +136,18 @@ class $modify(EncloPlayLayer, PlayLayer) {
         PlayLayer::onEnter();
         if (m_fields->added) return;
         auto win = CCDirector::get()->getWinSize();
-        auto button = static_cast<CCMenuItem*>(createEncloBall(this, menu_selector(EncloPlayLayer::onOpenHacks)));
-        button->setID("enclo-hacks-floating-ball"_spr);
-        auto menu = CCMenu::createWithItem(button);
-        menu->setPosition({0.f, 0.f});
-        button->setPosition({win.width - 28.f, win.height - 75.f});
-        addChild(menu, 10000);
         m_fields->panel = EncloHacksPanel::create();
         if (m_fields->panel) {
             m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 220.f) / 2.f});
             m_fields->panel->setVisible(false);
             addChild(m_fields->panel, 10001);
         }
+        auto button = EncloFloatingButton::create(m_fields->panel);
+        if (button) {
+            button->setPosition({win.width - 34.f, win.height - 82.f});
+            addChild(button, 10000);
+        }
         m_fields->added = true;
-    }
-    void onOpenHacks(CCObject*) {
-        if (m_fields->panel) m_fields->panel->setVisible(!m_fields->panel->isVisible());
     }
 };
 
