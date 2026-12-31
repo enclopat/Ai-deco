@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -18,26 +18,88 @@
     "noclip": {
       "type": "bool",
       "name": "Noclip",
-      "description": "Prevents player death. Cheat hack.",
+      "description": "Prevents player death. Cheat hack; disabled by Safe Mode.",
       "default": false
     },
     "safe-mode": {
       "type": "bool",
       "name": "Safe Mode",
-      "description": "Disables cheat-style noclip while enabled.",
+      "description": "Disables cheat features in Enclo Hacks. This does not certify modified runs as safe for online leaderboards.",
       "default": false
     },
     "auto-safe-mode": {
       "type": "bool",
       "name": "Auto Safe Mode",
-      "description": "Automatically enables Safe Mode when a level starts.",
+      "description": "Temporarily enables Safe Mode while a level is open.",
       "default": false
     },
     "hitbox-trail": {
       "type": "bool",
       "name": "Hitbox Trail",
-      "description": "Shows a short purple trail following the player.",
+      "description": "Draws a purple trail following the player.",
       "default": false
+    },
+    "icon-hack": {
+      "type": "bool",
+      "name": "Icon Hack",
+      "description": "Unlocks icon and color choices in the garage locally.",
+      "default": false
+    },
+    "jump-hack": {
+      "type": "bool",
+      "name": "Jump Hack",
+      "description": "Allows an extra jump while airborne.",
+      "default": false
+    },
+    "auto-collect-coins": {
+      "type": "bool",
+      "name": "Auto Collect Coins",
+      "description": "Collects secret and user coins when an attempt resets.",
+      "default": false
+    },
+    "coins-tracer": {
+      "type": "bool",
+      "name": "Coins Tracer",
+      "description": "Draws lines from the player to uncollected secret and user coins.",
+      "default": false
+    },
+    "custom-reward": {
+      "type": "bool",
+      "name": "Custom Reward",
+      "description": "Adds the configured rewards after a non-practice, non-test level completion. Disabled by Safe Mode.",
+      "default": false
+    },
+    "reward-stars": {
+      "type": "int",
+      "name": "Custom Stars",
+      "description": "Extra stars per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-moons": {
+      "type": "int",
+      "name": "Custom Moons",
+      "description": "Extra moons per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-diamonds": {
+      "type": "int",
+      "name": "Custom Diamonds",
+      "description": "Extra diamonds per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-keys": {
+      "type": "int",
+      "name": "Custom Demon Keys",
+      "description": "Extra demon keys per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
     }
   },
   "resources": {
