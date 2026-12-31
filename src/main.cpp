@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
 #include <algorithm>
+#include <vector>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
@@ -10,32 +11,41 @@ class EncloHacksPanel : public CCNode {
 public:
     bool init() {
         if (!CCNode::init()) return false;
-        setContentSize({270.f, 220.f});
+        setContentSize({270.f, 300.f});
         auto bg = CCScale9Sprite::create("GJ_square01.png");
-        bg->setContentSize({270.f, 220.f});
-        bg->setPosition({135.f, 110.f});
+        bg->setContentSize({270.f, 300.f});
+        bg->setPosition({135.f, 150.f});
         addChild(bg);
         auto title = CCLabelBMFont::create("ENCLO HACKS", "goldFont.fnt");
-        title->setPosition({135.f, 196.f}); title->setScale(.65f); addChild(title);
+        title->setPosition({135.f, 270.f}); title->setScale(.65f); addChild(title);
         auto sub = CCLabelBMFont::create("have over 100+ hacks!", "bigFont.fnt");
-        sub->setPosition({135.f, 173.f}); sub->setScale(.38f); addChild(sub);
-        auto label = CCLabelBMFont::create("Disable Screen Shake", "bigFont.fnt");
-        label->setAnchorPoint({0.f, .5f}); label->setPosition({25.f, 125.f}); label->setScale(.48f); addChild(label);
-        auto toggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(EncloHacksPanel::onShake), .8f);
-        toggle->setPosition({225.f, 125.f});
-        toggle->toggle(Mod::get()->getSettingValue<bool>("disable-shake"));
-        auto menu = CCMenu::create(); menu->setPosition({0.f, 0.f}); menu->addChild(toggle); addChild(menu);
-        auto noclipLabel = CCLabelBMFont::create("Noclip", "bigFont.fnt");
-        noclipLabel->setAnchorPoint({0.f, .5f}); noclipLabel->setPosition({25.f, 85.f});
-        noclipLabel->setScale(.55f); noclipLabel->setColor(ccc3(255, 65, 65)); addChild(noclipLabel);
-        auto noclipToggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(EncloHacksPanel::onNoclip), .8f);
-        noclipToggle->setPosition({225.f, 85.f}); noclipToggle->toggle(Mod::get()->getSettingValue<bool>("noclip"));
-        menu->addChild(noclipToggle);
+        sub->setPosition({135.f, 248.f}); sub->setScale(.38f); addChild(sub);
+        auto menu = CCMenu::create(); menu->setPosition({0.f, 0.f}); addChild(menu);
+
+        auto addToggle = [&](char const* text, float y, bool value, SEL_MenuHandler handler, bool red = false) {
+            auto label = CCLabelBMFont::create(text, "bigFont.fnt");
+            label->setAnchorPoint({0.f, .5f});
+            label->setPosition({22.f, y});
+            label->setScale(.43f);
+            if (red) label->setColor(ccc3(255, 65, 65));
+            addChild(label);
+            auto toggle = CCMenuItemToggler::createWithStandardSprites(this, handler, .72f);
+            toggle->setPosition({235.f, y});
+            toggle->toggle(value);
+            menu->addChild(toggle);
+        };
+
+        addToggle("Safe Mode", 215.f, Mod::get()->getSettingValue<bool>("safe-mode"), menu_selector(EncloHacksPanel::onSafeMode));
+        addToggle("Auto Safe Mode", 175.f, Mod::get()->getSettingValue<bool>("auto-safe-mode"), menu_selector(EncloHacksPanel::onAutoSafeMode));
+        addToggle("Hitbox Trail", 135.f, Mod::get()->getSettingValue<bool>("hitbox-trail"), menu_selector(EncloHacksPanel::onHitboxTrail));
+        addToggle("Disable Screen Shake", 95.f, Mod::get()->getSettingValue<bool>("disable-shake"), menu_selector(EncloHacksPanel::onShake));
+        addToggle("Noclip", 55.f, Mod::get()->getSettingValue<bool>("noclip"), menu_selector(EncloHacksPanel::onNoclip), true);
+
         auto note = CCLabelBMFont::create("Red = cheat hack", "chatFont.fnt");
-        note->setPosition({135.f, 52.f}); note->setScale(.42f); addChild(note);
+        note->setPosition({135.f, 30.f}); note->setScale(.38f); addChild(note);
         auto closeMenu = CCMenu::create(); closeMenu->setPosition({0.f, 0.f});
-        auto close = CCMenuItemSpriteExtra::create(ButtonSprite::create("Close", "goldFont.fnt", "GJ_button_06.png", .65f), this, menu_selector(EncloHacksPanel::onClose));
-        close->setPosition({135.f, 23.f}); closeMenu->addChild(close); addChild(closeMenu);
+        auto close = CCMenuItemSpriteExtra::create(ButtonSprite::create("Close", "goldFont.fnt", "GJ_button_06.png", .58f), this, menu_selector(EncloHacksPanel::onClose));
+        close->setPosition({135.f, 5.f}); closeMenu->addChild(close); addChild(closeMenu);
         return true;
     }
     static EncloHacksPanel* create() {
@@ -47,7 +57,20 @@ public:
         Mod::get()->setSettingValue<bool>("disable-shake", static_cast<CCMenuItemToggler*>(sender)->isToggled());
     }
     void onNoclip(CCObject* sender) {
-        Mod::get()->setSettingValue<bool>("noclip", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+        bool enabled = static_cast<CCMenuItemToggler*>(sender)->isToggled();
+        if (Mod::get()->getSettingValue<bool>("safe-mode")) enabled = false;
+        Mod::get()->setSettingValue<bool>("noclip", enabled);
+    }
+    void onSafeMode(CCObject* sender) {
+        bool enabled = static_cast<CCMenuItemToggler*>(sender)->isToggled();
+        Mod::get()->setSettingValue<bool>("safe-mode", enabled);
+        if (enabled) Mod::get()->setSettingValue<bool>("noclip", false);
+    }
+    void onAutoSafeMode(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("auto-safe-mode", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+    void onHitboxTrail(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("hitbox-trail", static_cast<CCMenuItemToggler*>(sender)->isToggled());
     }
     void onClose(CCObject*) { setVisible(false); }
 };
@@ -134,9 +157,11 @@ class $modify(EncloPlayLayer, PlayLayer) {
         EncloFloatingButton* button = nullptr;
         CCNode* overlayScene = nullptr;
         bool added = false;
+        CCDrawNode* trail = nullptr;
+        std::vector<CCPoint> trailPoints;
     };
     void destroyPlayer(PlayerObject* player, GameObject* object) {
-        if (Mod::get()->getSettingValue<bool>("noclip")) return;
+        if (Mod::get()->getSettingValue<bool>("noclip") && !Mod::get()->getSettingValue<bool>("safe-mode")) return;
         PlayLayer::destroyPlayer(player, object);
     }
     void shakeCamera(float duration, float strength, float interval) {
@@ -145,6 +170,10 @@ class $modify(EncloPlayLayer, PlayLayer) {
     }
     void onEnter() {
         PlayLayer::onEnter();
+        if (Mod::get()->getSettingValue<bool>("auto-safe-mode")) {
+            Mod::get()->setSettingValue<bool>("safe-mode", true);
+            Mod::get()->setSettingValue<bool>("noclip", false);
+        }
         if (m_fields->added) return;
         auto director = CCDirector::get();
         auto win = director->getWinSize();
@@ -162,7 +191,7 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
         m_fields->panel = EncloHacksPanel::create();
         if (m_fields->panel) {
-            m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 220.f) / 2.f});
+            m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 300.f) / 2.f});
             m_fields->panel->setVisible(false);
             scene->addChild(m_fields->panel, 10001);
         }
@@ -181,7 +210,35 @@ class $modify(EncloPlayLayer, PlayLayer) {
         }
         m_fields->added = m_fields->button != nullptr;
     }
+    void update(float dt) {
+        PlayLayer::update(dt);
+        if (!m_fields->overlayScene) return;
+        bool enabled = Mod::get()->getSettingValue<bool>("hitbox-trail");
+        if (!enabled) {
+            if (m_fields->trail) m_fields->trail->clear();
+            m_fields->trailPoints.clear();
+            return;
+        }
+        if (!m_fields->trail) {
+            m_fields->trail = CCDrawNode::create();
+            if (m_fields->trail) m_fields->overlayScene->addChild(m_fields->trail, 10000);
+        }
+        if (!m_fields->trail || !m_player1) return;
+        auto worldPos = m_player1->getParent()->convertToWorldSpace(m_player1->getPosition());
+        auto scenePos = m_fields->overlayScene->convertToNodeSpace(worldPos);
+        if (m_fields->trailPoints.empty() || scenePos.getDistanceSq(m_fields->trailPoints.back()) > 16.f) {
+            m_fields->trailPoints.push_back(scenePos);
+            if (m_fields->trailPoints.size() > 24) m_fields->trailPoints.erase(m_fields->trailPoints.begin());
+        }
+        m_fields->trail->clear();
+        for (size_t i = 0; i < m_fields->trailPoints.size(); ++i) {
+            float alpha = 0.12f + 0.55f * (static_cast<float>(i + 1) / m_fields->trailPoints.size());
+            m_fields->trail->drawDot(m_fields->trailPoints[i], 5.f, ccc4f(0.65f, 0.25f, 1.f, alpha));
+        }
+    }
     void onExit() {
+        if (m_fields->trail) { m_fields->trail->removeFromParentAndCleanup(true); m_fields->trail = nullptr; }
+        m_fields->trailPoints.clear();
         if (m_fields->button) {
             m_fields->button->removeFromParentAndCleanup(true);
             m_fields->button = nullptr;
