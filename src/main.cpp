@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/ui/BasedButtonSprite.hpp>
 #include <algorithm>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
@@ -64,17 +65,21 @@ public:
     bool init(EncloHacksPanel* panel) {
         if (!CCNode::init()) return false;
         m_panel = panel;
-        setContentSize({56.f, 56.f});
-        setAnchorPoint({.5f, .5f});
-
-        // Use the custom Enclo emblem as the entire draggable button.
-        auto icon = CCSprite::create("enclo-button.png"_spr);
-        if (icon) {
-            icon->setPosition({28.f, 28.f});
-            icon->setScale(0.44f);
-            addChild(icon, 1);
+        // Build the standard Geode circular floating button, with the
+        // Enclo emblem rendered inside its round base.
+        auto icon = CircleButtonSprite::createWithSpriteFrameName("enclo-button.png"_spr);
+        if (!icon) {
+            log::error("Enclo floating button: could not load circle button sprite");
+            return false;
         }
-        return icon != nullptr;
+
+        icon->setScale(1.05f);
+        auto visualSize = icon->getContentSize();
+        setContentSize({visualSize.width * 1.05f, visualSize.height * 1.05f});
+        setAnchorPoint({.5f, .5f});
+        icon->setPosition({getContentSize().width * .5f, getContentSize().height * .5f});
+        addChild(icon, 1);
+        return true;
     }
     static EncloFloatingButton* create(EncloHacksPanel* panel) {
         auto ret = new EncloFloatingButton();
@@ -92,7 +97,7 @@ public:
     bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
         if (!isVisible() || !isRunning()) return false;
         auto local = convertTouchToNodeSpace(touch);
-        if (!CCRect(0.f, 0.f, 56.f, 56.f).containsPoint(local)) return false;
+        if (!CCRect(0.f, 0.f, getContentSize().width, getContentSize().height).containsPoint(local)) return false;
         m_touching = true;
         m_moved = false;
         auto parentPoint = getParent()->convertToNodeSpace(touch->getLocation());
@@ -104,8 +109,10 @@ public:
         auto parentPoint = getParent()->convertToNodeSpace(touch->getLocation());
         auto next = parentPoint - m_offset;
         auto parentSize = getParent()->getContentSize();
-        next.x = std::clamp(next.x, 28.f, parentSize.width - 28.f);
-        next.y = std::clamp(next.y, 28.f, parentSize.height - 28.f);
+        auto halfW = getContentSize().width * .5f;
+        auto halfH = getContentSize().height * .5f;
+        next.x = std::clamp(next.x, halfW, parentSize.width - halfW);
+        next.y = std::clamp(next.y, halfH, parentSize.height - halfH);
         if (next.getDistanceSq(getPosition()) > 9.f) m_moved = true;
         setPosition(next);
     }
@@ -140,8 +147,12 @@ class $modify(EncloPlayLayer, PlayLayer) {
         // Attach the floating control to the full-screen scene, not PlayLayer.
         // PlayLayer can use a transformed gameplay coordinate space, which can
         // place an otherwise valid button off-screen on mobile.
-        auto scene = director->getRunningScene();
-        if (!scene) return;
+        CCNode* scene = director->getRunningScene();
+        if (!scene) scene = this->getParent();
+        if (!scene) {
+            log::error("Enclo Hacks: no scene available for floating button");
+            return;
+        }
         m_fields->overlayScene = scene;
 
         m_fields->panel = EncloHacksPanel::create();
@@ -153,10 +164,17 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
         m_fields->button = EncloFloatingButton::create(m_fields->panel);
         if (m_fields->button) {
-            m_fields->button->setPosition({win.width - 42.f, win.height - 90.f});
+            auto buttonSize = m_fields->button->getContentSize();
+            m_fields->button->setPosition({
+                win.width - buttonSize.width * .5f - 12.f,
+                win.height * .5f
+            });
             scene->addChild(m_fields->button, 10002);
+            log::info("Enclo Hacks: floating circular button attached to gameplay scene");
+        } else {
+            log::error("Enclo Hacks: floating button could not be created");
         }
-        m_fields->added = true;
+        m_fields->added = m_fields->button != nullptr;
     }
     void onExit() {
         if (m_fields->button) {
