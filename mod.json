@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -19,6 +19,24 @@
       "type": "bool",
       "name": "Noclip",
       "description": "Prevents player death. Cheat hack.",
+      "default": false
+    },
+    "safe-mode": {
+      "type": "bool",
+      "name": "Safe Mode",
+      "description": "Disables cheat-style noclip while enabled.",
+      "default": false
+    },
+    "auto-safe-mode": {
+      "type": "bool",
+      "name": "Auto Safe Mode",
+      "description": "Automatically enables Safe Mode when a level starts.",
+      "default": false
+    },
+    "hitbox-trail": {
+      "type": "bool",
+      "name": "Hitbox Trail",
+      "description": "Shows a short purple trail following the player.",
       "default": false
     }
   },
