@@ -1,9 +1,11 @@
 {
   "geode": "6.2.0",
-  "gd": { "android": "2.2091" },
+  "gd": {
+    "android": "2.2091"
+  },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -11,6 +13,12 @@
       "type": "bool",
       "name": "Disable Screen Shake",
       "description": "Blocks camera shake during gameplay.",
+      "default": false
+    },
+    "noclip": {
+      "type": "bool",
+      "name": "Noclip",
+      "description": "Prevents player death. Cheat hack.",
       "default": false
     }
   }
