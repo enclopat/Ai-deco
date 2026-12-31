@@ -1,22 +1,17 @@
 {
   "geode": "6.2.0",
   "gd": { "android": "2.2091" },
-  "id": "enclopat.gd-ai",
-  "name": "GD AI",
-  "version": "1.1.0",
+  "id": "enclopat.enclo-hacks",
+  "name": "Enclo Hacks",
+  "version": "1.0.0",
   "developer": "Enclopat",
-  "description": "An online AI assistant for Geometry Dash. Ask questions about mechanics, editor tools, achievements and gameplay.",
-  "resources": {
-    "sprites": [
-      "resources/*.png"
-    ]
-  },
+  "description": "have over 100+ hacks!",
   "settings": {
-    "server-url": {
-      "type": "string",
-      "name": "AI Server URL",
-      "description": "Your secure GD AI proxy URL. Do not put an API key here.",
-      "default": ""
+    "disable-shake": {
+      "type": "bool",
+      "name": "Disable Screen Shake",
+      "description": "Blocks camera shake during gameplay.",
+      "default": false
     }
   }
 }
