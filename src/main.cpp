@@ -117,7 +117,12 @@ public:
     void ccTouchCancelled(CCTouch*, CCEvent*) override { m_touching = false; }
 };
 class $modify(EncloPlayLayer, PlayLayer) {
-    struct Fields { EncloHacksPanel* panel = nullptr; bool added = false; };
+    struct Fields {
+        EncloHacksPanel* panel = nullptr;
+        EncloFloatingButton* button = nullptr;
+        CCNode* overlayScene = nullptr;
+        bool added = false;
+    };
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSettingValue<bool>("noclip")) return;
         PlayLayer::destroyPlayer(player, object);
@@ -129,19 +134,42 @@ class $modify(EncloPlayLayer, PlayLayer) {
     void onEnter() {
         PlayLayer::onEnter();
         if (m_fields->added) return;
-        auto win = CCDirector::get()->getWinSize();
+        auto director = CCDirector::get();
+        auto win = director->getWinSize();
+
+        // Attach the floating control to the full-screen scene, not PlayLayer.
+        // PlayLayer can use a transformed gameplay coordinate space, which can
+        // place an otherwise valid button off-screen on mobile.
+        auto scene = director->getRunningScene();
+        if (!scene) return;
+        m_fields->overlayScene = scene;
+
         m_fields->panel = EncloHacksPanel::create();
         if (m_fields->panel) {
             m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 220.f) / 2.f});
             m_fields->panel->setVisible(false);
-            addChild(m_fields->panel, 10001);
+            scene->addChild(m_fields->panel, 10001);
         }
-        auto button = EncloFloatingButton::create(m_fields->panel);
-        if (button) {
-            button->setPosition({win.width - 42.f, win.height - 90.f});
-            addChild(button, 10000);
+
+        m_fields->button = EncloFloatingButton::create(m_fields->panel);
+        if (m_fields->button) {
+            m_fields->button->setPosition({win.width - 42.f, win.height - 90.f});
+            scene->addChild(m_fields->button, 10002);
         }
         m_fields->added = true;
+    }
+    void onExit() {
+        if (m_fields->button) {
+            m_fields->button->removeFromParentAndCleanup(true);
+            m_fields->button = nullptr;
+        }
+        if (m_fields->panel) {
+            m_fields->panel->removeFromParentAndCleanup(true);
+            m_fields->panel = nullptr;
+        }
+        m_fields->overlayScene = nullptr;
+        m_fields->added = false;
+        PlayLayer::onExit();
     }
 };
 
