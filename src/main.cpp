@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/MenuLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -42,9 +43,9 @@ public:
 };
 
 class $modify(EncloPlayLayer, PlayLayer) {
-    void shakeCamera(float duration, float strength) {
+    void shakeCamera(float duration, float strength, float interval) {
         if (Mod::get()->getSettingValue<bool>("disable-shake")) return;
-        PlayLayer::shakeCamera(duration, strength);
+        PlayLayer::shakeCamera(duration, strength, interval);
     }
 };
 
