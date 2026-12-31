@@ -67,7 +67,12 @@ public:
         m_panel = panel;
         // Build the standard Geode circular floating button, with the
         // Enclo emblem rendered inside its round base.
-        auto icon = CircleButtonSprite::createWithSpriteFrameName("enclo-button.png"_spr);
+        auto icon = CircleButtonSprite::createWithSpriteFrameName(
+            "enclo-button.png"_spr,
+            0.72f,
+            CircleBaseColor::DarkPurple,
+            CircleBaseSize::Big
+        );
         if (!icon) {
             log::error("Enclo floating button: could not load circle button sprite");
             return false;
