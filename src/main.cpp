@@ -1,165 +1,73 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/CCLayer.hpp>
-#include <Geode/utils/web.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 
 using namespace geode::prelude;
 
-class GDChatPanel : public CCNode, public TextInputDelegate {
+class EncloHacksPanel : public CCNode {
 public:
     bool init() {
         if (!CCNode::init()) return false;
-        setContentSize({300.f, 230.f});
-
+        setContentSize({270.f, 190.f});
         auto bg = CCScale9Sprite::create("GJ_square01.png");
-        bg->setContentSize({300.f, 230.f});
-        bg->setPosition({150.f, 115.f});
+        bg->setContentSize({270.f, 190.f});
+        bg->setPosition({135.f, 95.f});
         addChild(bg);
-
-        auto title = CCLabelBMFont::create("GD AI", "goldFont.fnt");
-        title->setPosition({150.f, 207.f});
-        title->setScale(.7f);
-        addChild(title);
-
-        auto hint = CCLabelBMFont::create("Ask about Geometry Dash", "bigFont.fnt");
-        hint->setPosition({150.f, 184.f});
-        hint->setScale(.38f);
-        addChild(hint);
-
-        m_input = CCTextInputNode::create(260.f, 30.f, "Type your question...", "bigFont.fnt");
-        m_input->setPosition({150.f, 148.f});
-        m_input->setDelegate(this);
-        addChild(m_input);
-
-        m_answer = CCLabelBMFont::create("GD AI answers appear here.", "chatFont.fnt");
-        m_answer->setPosition({150.f, 95.f});
-        m_answer->setScale(.42f);
-        m_answer->setWidth(270.f);
-        m_answer->setAlignment(kCCTextAlignmentCenter);
-        addChild(m_answer);
-
-        auto menu = CCMenu::create();
-        menu->setPosition({0.f, 0.f});
-        addChild(menu);
-
-        auto sendSprite = ButtonSprite::create("Ask", "goldFont.fnt", "GJ_button_01.png", .65f);
-        auto send = CCMenuItemSpriteExtra::create(sendSprite, this, menu_selector(GDChatPanel::onAsk));
-        send->setPosition({105.f, 25.f});
-        menu->addChild(send);
-
-        auto closeSprite = ButtonSprite::create("Close", "goldFont.fnt", "GJ_button_06.png", .65f);
-        auto close = CCMenuItemSpriteExtra::create(closeSprite, this, menu_selector(GDChatPanel::onClose));
-        close->setPosition({205.f, 25.f});
-        menu->addChild(close);
+        auto title = CCLabelBMFont::create("ENCLO HACKS", "goldFont.fnt");
+        title->setPosition({135.f, 166.f}); title->setScale(.65f); addChild(title);
+        auto sub = CCLabelBMFont::create("have over 100+ hacks!", "bigFont.fnt");
+        sub->setPosition({135.f, 143.f}); sub->setScale(.38f); addChild(sub);
+        auto label = CCLabelBMFont::create("Disable Screen Shake", "bigFont.fnt");
+        label->setAnchorPoint({0.f, .5f}); label->setPosition({25.f, 100.f}); label->setScale(.48f); addChild(label);
+        auto toggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(EncloHacksPanel::onShake), .8f);
+        toggle->setPosition({225.f, 100.f});
+        toggle->toggle(Mod::get()->getSettingValue<bool>("disable-shake"));
+        auto menu = CCMenu::create(); menu->setPosition({0.f, 0.f}); menu->addChild(toggle); addChild(menu);
+        auto note = CCLabelBMFont::create("More hacks are coming in updates.", "chatFont.fnt");
+        note->setPosition({135.f, 65.f}); note->setScale(.42f); addChild(note);
+        auto closeMenu = CCMenu::create(); closeMenu->setPosition({0.f, 0.f});
+        auto close = CCMenuItemSpriteExtra::create(ButtonSprite::create("Close", "goldFont.fnt", "GJ_button_06.png", .65f), this, menu_selector(EncloHacksPanel::onClose));
+        close->setPosition({135.f, 25.f}); closeMenu->addChild(close); addChild(closeMenu);
         return true;
     }
-
-    static GDChatPanel* create() {
-        auto ret = new GDChatPanel();
+    static EncloHacksPanel* create() {
+        auto ret = new EncloHacksPanel();
         if (ret && ret->init()) { ret->autorelease(); return ret; }
-        CC_SAFE_DELETE(ret);
-        return nullptr;
+        CC_SAFE_DELETE(ret); return nullptr;
     }
-
-    void textChanged(CCTextInputNode* input) override {}
-
-    void onAsk(CCObject*) {
-        auto question = m_input ? m_input->getString() : "";
-        if (question.empty()) {
-            setAnswer("Type a question first.");
-            return;
-        }
-
-        auto endpoint = Mod::get()->getSettingValue<std::string>("server-url");
-        if (endpoint.empty()) {
-            setAnswer("Setup needed: add your secure AI Server URL in GD AI settings.");
-            return;
-        }
-
-        setAnswer("Thinking...");
-        matjson::Value body = matjson::Value::object();
-        body["question"] = question;
-        body["game"] = "Geometry Dash";
-        body["client"] = "GD AI";
-
-        auto request = web::WebRequest()
-            .header("Content-Type", "application/json")
-            .bodyJSON(body);
-
-        Ref<GDChatPanel> self(this);
-        async::spawn(request.post(endpoint), [self](web::WebResponse response) {
-            if (!self) return;
-            if (!response.ok()) {
-                self->setAnswer("The AI server returned an error. Check the server URL and try again.");
-                return;
-            }
-            auto text = response.string().unwrapOr("The server returned an empty answer.");
-            self->setAnswer(text);
-        });
+    void onShake(CCObject* sender) {
+        auto toggle = static_cast<CCMenuItemToggler*>(sender);
+        Mod::get()->setSettingValue<bool>("disable-shake", toggle->isToggled());
     }
-
     void onClose(CCObject*) { setVisible(false); }
+};
 
-private:
-    CCTextInputNode* m_input = nullptr;
-    CCLabelBMFont* m_answer = nullptr;
-
-    void setAnswer(std::string const& text) {
-        if (m_answer) m_answer->setString(text.c_str());
+class $modify(EncloPlayLayer, PlayLayer) {
+    void shakeCamera(float duration, float strength) {
+        if (Mod::get()->getSettingValue<bool>("disable-shake")) return;
+        PlayLayer::shakeCamera(duration, strength);
     }
 };
 
-class $modify(GDAILayer, CCLayer) {
-    struct Fields {
-        GDChatPanel* panel = nullptr;
-        bool installed = false;
-    };
-
+class $modify(EncloMenuLayer, MenuLayer) {
+    struct Fields { bool added = false; EncloHacksPanel* panel = nullptr; };
     void onEnter() {
-        CCLayer::onEnter();
-
-        if (m_fields->installed) return;
-        auto scene = CCDirector::get()->getRunningScene();
-        if (!scene || this->getParent() != scene) return;
-
+        MenuLayer::onEnter();
+        if (m_fields->added) return;
         auto win = CCDirector::get()->getWinSize();
-
-        // Try both bundled icon resources. Do not mark this layer as installed
-        // until the icon and menu have actually been created, so a later scene
-        // entry can retry instead of permanently losing the button.
-        auto sprite = CCSprite::create("gd-ai-logo.png");
-        if (!sprite) sprite = CCSprite::create("gd-ai.png");
-        if (!sprite) {
-            log::warn("GD AI icon could not be loaded; will retry on the next menu entry");
-            return;
-        }
-        sprite->setScale(.58f);
-        sprite->setVisible(true);
-
-        auto button = CCMenuItemSpriteExtra::create(
-            sprite, this, menu_selector(GDAILayer::onToggleGDAI)
-        );
-        button->setID("gd-ai-open-button"_spr);
-
-        auto menu = CCMenu::createWithItem(button);
-        menu->setID("gd-ai-menu-button"_spr);
-        menu->setPosition({0.f, 0.f});
-        button->setPosition({win.width - 27.f, win.height - 27.f});
-        this->addChild(menu, 1000);
-        m_fields->installed = true;
-
-        m_fields->panel = GDChatPanel::create();
+        auto icon = CCSprite::create("GJ_hammerIcon_001.png");
+        if (!icon) icon = CCSprite::create("GJ_play.png");
+        if (!icon) return;
+        icon->setScale(.55f);
+        auto button = CCMenuItemSpriteExtra::create(icon, this, menu_selector(EncloMenuLayer::onOpenHacks));
+        button->setID("enclo-hacks-open"_spr);
+        auto menu = CCMenu::createWithItem(button); menu->setPosition({0.f, 0.f});
+        button->setPosition({win.width - 28.f, win.height - 65.f}); addChild(menu, 1000);
+        m_fields->panel = EncloHacksPanel::create();
         if (m_fields->panel) {
-            m_fields->panel->setPosition({
-                (win.width - 300.f) / 2.f,
-                (win.height - 230.f) / 2.f
-            });
-            m_fields->panel->setVisible(false);
-            this->addChild(m_fields->panel, 1001);
+            m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 190.f) / 2.f});
+            m_fields->panel->setVisible(false); addChild(m_fields->panel, 1001);
         }
+        m_fields->added = true;
     }
-
-    void onToggleGDAI(CCObject*) {
-        if (m_fields->panel)
-            m_fields->panel->setVisible(!m_fields->panel->isVisible());
-    }
+    void onOpenHacks(CCObject*) { if (m_fields->panel) m_fields->panel->setVisible(!m_fields->panel->isVisible()); }
 };
