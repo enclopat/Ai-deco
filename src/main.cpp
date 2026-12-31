@@ -51,7 +51,8 @@ public:
     void onClose(CCObject*) { setVisible(false); }
 };
 
-// A touch-controlled floating badge. Dragging moves it; a tap opens the panel.
+// Floating gameplay control using real game sprites (rather than CCDrawNode).
+// The hammer sprite is also used by the menu entry, so it is a known game asset.
 class EncloFloatingButton : public CCNode, public CCTargetedTouchDelegate {
 protected:
     EncloHacksPanel* m_panel = nullptr;
@@ -63,24 +64,29 @@ public:
     bool init(EncloHacksPanel* panel) {
         if (!CCNode::init()) return false;
         m_panel = panel;
-        setContentSize({48.f, 48.f});
+        setContentSize({56.f, 56.f});
         setAnchorPoint({.5f, .5f});
 
-        auto shadow = CCDrawNode::create();
-        shadow->drawDot({24.f, 24.f}, 23.f, ccc4f(0.f, 0.f, 0.f, .55f));
-        addChild(shadow);
-
-        auto circle = CCDrawNode::create();
-        circle->drawDot({24.f, 24.f}, 20.f, ccc4f(.30f, .10f, .48f, 1.f));
-        circle->drawDot({24.f, 24.f}, 17.f, ccc4f(.48f, .20f, .70f, 1.f));
-        addChild(circle);
-
-        // Distinct Enclo Hacks monogram instead of the unrelated hammer icon.
-        auto logo = CCLabelBMFont::create("E", "goldFont.fnt");
-        logo->setPosition({24.f, 24.f});
-        logo->setScale(1.05f);
-        addChild(logo);
-        return true;
+        auto plate = CCSprite::create("GJ_button_06.png");
+        if (plate) {
+            plate->setPosition({28.f, 28.f});
+            plate->setScale(0.88f);
+            addChild(plate, 0);
+        }
+        auto icon = CCSprite::create("GJ_hammerIcon_001.png");
+        if (!icon) icon = CCSprite::create("GJ_play.png");
+        if (icon) {
+            icon->setPosition({28.f, 28.f});
+            icon->setScale(0.58f);
+            addChild(icon, 1);
+        }
+        auto marker = CCLabelBMFont::create("E", "goldFont.fnt");
+        if (marker) {
+            marker->setPosition({45.f, 45.f});
+            marker->setScale(0.42f);
+            addChild(marker, 2);
+        }
+        return icon != nullptr;
     }
     static EncloFloatingButton* create(EncloHacksPanel* panel) {
         auto ret = new EncloFloatingButton();
@@ -98,7 +104,7 @@ public:
     bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
         if (!isVisible() || !isRunning()) return false;
         auto local = convertTouchToNodeSpace(touch);
-        if (!CCRect(0.f, 0.f, 48.f, 48.f).containsPoint(local)) return false;
+        if (!CCRect(0.f, 0.f, 56.f, 56.f).containsPoint(local)) return false;
         m_touching = true;
         m_moved = false;
         auto parentPoint = getParent()->convertToNodeSpace(touch->getLocation());
@@ -109,9 +115,9 @@ public:
         if (!m_touching) return;
         auto parentPoint = getParent()->convertToNodeSpace(touch->getLocation());
         auto next = parentPoint - m_offset;
-        auto win = CCDirector::get()->getWinSize();
-        next.x = std::clamp(next.x, 24.f, win.width - 24.f);
-        next.y = std::clamp(next.y, 24.f, win.height - 24.f);
+        auto parentSize = getParent()->getContentSize();
+        next.x = std::clamp(next.x, 28.f, parentSize.width - 28.f);
+        next.y = std::clamp(next.y, 28.f, parentSize.height - 28.f);
         if (next.getDistanceSq(getPosition()) > 9.f) m_moved = true;
         setPosition(next);
     }
@@ -122,7 +128,6 @@ public:
     }
     void ccTouchCancelled(CCTouch*, CCEvent*) override { m_touching = false; }
 };
-
 class $modify(EncloPlayLayer, PlayLayer) {
     struct Fields { EncloHacksPanel* panel = nullptr; bool added = false; };
     void destroyPlayer(PlayerObject* player, GameObject* object) {
@@ -145,7 +150,7 @@ class $modify(EncloPlayLayer, PlayLayer) {
         }
         auto button = EncloFloatingButton::create(m_fields->panel);
         if (button) {
-            button->setPosition({win.width - 34.f, win.height - 82.f});
+            button->setPosition({win.width - 42.f, win.height - 90.f});
             addChild(button, 10000);
         }
         m_fields->added = true;
