@@ -42,10 +42,46 @@ public:
     void onClose(CCObject*) { setVisible(false); }
 };
 
+static CCNode* createEncloBall(CCObject* target, SEL_MenuHandler callback) {
+    auto circle = CCDrawNode::create();
+    circle->drawDot({22.f, 22.f}, 22.f, ccc4f(.12f, .12f, .16f, .92f));
+    circle->drawDot({22.f, 22.f}, 19.f, ccc4f(.28f, .12f, .42f, 1.f));
+    auto icon = CCSprite::create("GJ_hammerIcon_001.png");
+    if (!icon) icon = CCSprite::create("GJ_infoIcon_001.png");
+    if (icon) {
+        icon->setPosition({22.f, 22.f});
+        icon->setScale(.42f);
+        circle->addChild(icon);
+    }
+    return CCMenuItemSpriteExtra::create(circle, target, callback);
+}
+
 class $modify(EncloPlayLayer, PlayLayer) {
+    struct Fields { EncloHacksPanel* panel = nullptr; bool added = false; };
     void shakeCamera(float duration, float strength, float interval) {
         if (Mod::get()->getSettingValue<bool>("disable-shake")) return;
         PlayLayer::shakeCamera(duration, strength, interval);
+    }
+    void onEnter() {
+        PlayLayer::onEnter();
+        if (m_fields->added) return;
+        auto win = CCDirector::get()->getWinSize();
+        auto button = static_cast<CCMenuItem*>(createEncloBall(this, menu_selector(EncloPlayLayer::onOpenHacks)));
+        button->setID("enclo-hacks-floating-ball"_spr);
+        auto menu = CCMenu::createWithItem(button);
+        menu->setPosition({0.f, 0.f});
+        button->setPosition({win.width - 28.f, win.height - 75.f});
+        addChild(menu, 10000);
+        m_fields->panel = EncloHacksPanel::create();
+        if (m_fields->panel) {
+            m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 190.f) / 2.f});
+            m_fields->panel->setVisible(false);
+            addChild(m_fields->panel, 10001);
+        }
+        m_fields->added = true;
+    }
+    void onOpenHacks(CCObject*) {
+        if (m_fields->panel) m_fields->panel->setVisible(!m_fields->panel->isVisible());
     }
 };
 
