@@ -67,24 +67,12 @@ public:
         setContentSize({56.f, 56.f});
         setAnchorPoint({.5f, .5f});
 
-        auto plate = CCSprite::create("GJ_button_06.png");
-        if (plate) {
-            plate->setPosition({28.f, 28.f});
-            plate->setScale(0.88f);
-            addChild(plate, 0);
-        }
-        auto icon = CCSprite::create("GJ_hammerIcon_001.png");
-        if (!icon) icon = CCSprite::create("GJ_play.png");
+        // Use the custom Enclo emblem as the entire draggable button.
+        auto icon = CCSprite::create("enclo-button.png");
         if (icon) {
             icon->setPosition({28.f, 28.f});
-            icon->setScale(0.58f);
+            icon->setScale(0.44f);
             addChild(icon, 1);
-        }
-        auto marker = CCLabelBMFont::create("E", "goldFont.fnt");
-        if (marker) {
-            marker->setPosition({45.f, 45.f});
-            marker->setScale(0.42f);
-            addChild(marker, 2);
         }
         return icon != nullptr;
     }
@@ -163,10 +151,9 @@ class $modify(EncloMenuLayer, MenuLayer) {
         MenuLayer::onEnter();
         if (m_fields->added) return;
         auto win = CCDirector::get()->getWinSize();
-        auto icon = CCSprite::create("GJ_hammerIcon_001.png");
-        if (!icon) icon = CCSprite::create("GJ_play.png");
+        auto icon = CCSprite::create("enclo-button.png");
         if (!icon) return;
-        icon->setScale(.55f);
+        icon->setScale(.22f);
         auto button = CCMenuItemSpriteExtra::create(icon, this, menu_selector(EncloMenuLayer::onOpenHacks));
         button->setID("enclo-hacks-open"_spr);
         auto menu = CCMenu::createWithItem(button); menu->setPosition({0.f, 0.f});
