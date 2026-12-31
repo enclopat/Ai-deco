@@ -8,26 +8,36 @@ class EncloHacksPanel : public CCNode {
 public:
     bool init() {
         if (!CCNode::init()) return false;
-        setContentSize({270.f, 190.f});
+        setContentSize({270.f, 220.f});
         auto bg = CCScale9Sprite::create("GJ_square01.png");
-        bg->setContentSize({270.f, 190.f});
-        bg->setPosition({135.f, 95.f});
+        bg->setContentSize({270.f, 220.f});
+        bg->setPosition({135.f, 110.f});
         addChild(bg);
         auto title = CCLabelBMFont::create("ENCLO HACKS", "goldFont.fnt");
-        title->setPosition({135.f, 166.f}); title->setScale(.65f); addChild(title);
+        title->setPosition({135.f, 196.f}); title->setScale(.65f); addChild(title);
         auto sub = CCLabelBMFont::create("have over 100+ hacks!", "bigFont.fnt");
-        sub->setPosition({135.f, 143.f}); sub->setScale(.38f); addChild(sub);
+        sub->setPosition({135.f, 173.f}); sub->setScale(.38f); addChild(sub);
         auto label = CCLabelBMFont::create("Disable Screen Shake", "bigFont.fnt");
-        label->setAnchorPoint({0.f, .5f}); label->setPosition({25.f, 100.f}); label->setScale(.48f); addChild(label);
+        label->setAnchorPoint({0.f, .5f}); label->setPosition({25.f, 125.f}); label->setScale(.48f); addChild(label);
         auto toggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(EncloHacksPanel::onShake), .8f);
-        toggle->setPosition({225.f, 100.f});
+        toggle->setPosition({225.f, 125.f});
         toggle->toggle(Mod::get()->getSettingValue<bool>("disable-shake"));
         auto menu = CCMenu::create(); menu->setPosition({0.f, 0.f}); menu->addChild(toggle); addChild(menu);
-        auto note = CCLabelBMFont::create("More hacks are coming in updates.", "chatFont.fnt");
-        note->setPosition({135.f, 65.f}); note->setScale(.42f); addChild(note);
+        auto noclipLabel = CCLabelBMFont::create("Noclip", "bigFont.fnt");
+        noclipLabel->setAnchorPoint({0.f, .5f});
+        noclipLabel->setPosition({25.f, 85.f});
+        noclipLabel->setScale(.55f);
+        noclipLabel->setColor(ccc3(255, 65, 65));
+        addChild(noclipLabel);
+        auto noclipToggle = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(EncloHacksPanel::onNoclip), .8f);
+        noclipToggle->setPosition({225.f, 85.f});
+        noclipToggle->toggle(Mod::get()->getSettingValue<bool>("noclip"));
+        menu->addChild(noclipToggle);
+        auto note = CCLabelBMFont::create("Red = cheat hack", "chatFont.fnt");
+        note->setPosition({135.f, 52.f}); note->setScale(.42f); addChild(note);
         auto closeMenu = CCMenu::create(); closeMenu->setPosition({0.f, 0.f});
         auto close = CCMenuItemSpriteExtra::create(ButtonSprite::create("Close", "goldFont.fnt", "GJ_button_06.png", .65f), this, menu_selector(EncloHacksPanel::onClose));
-        close->setPosition({135.f, 25.f}); closeMenu->addChild(close); addChild(closeMenu);
+        close->setPosition({135.f, 23.f}); closeMenu->addChild(close); addChild(closeMenu);
         return true;
     }
     static EncloHacksPanel* create() {
@@ -38,6 +48,10 @@ public:
     void onShake(CCObject* sender) {
         auto toggle = static_cast<CCMenuItemToggler*>(sender);
         Mod::get()->setSettingValue<bool>("disable-shake", toggle->isToggled());
+    }
+    void onNoclip(CCObject* sender) {
+        auto toggle = static_cast<CCMenuItemToggler*>(sender);
+        Mod::get()->setSettingValue<bool>("noclip", toggle->isToggled());
     }
     void onClose(CCObject*) { setVisible(false); }
 };
@@ -58,6 +72,10 @@ static CCNode* createEncloBall(CCObject* target, SEL_MenuHandler callback) {
 
 class $modify(EncloPlayLayer, PlayLayer) {
     struct Fields { EncloHacksPanel* panel = nullptr; bool added = false; };
+    void destroyPlayer(PlayerObject* player, GameObject* object) {
+        if (Mod::get()->getSettingValue<bool>("noclip")) return;
+        PlayLayer::destroyPlayer(player, object);
+    }
     void shakeCamera(float duration, float strength, float interval) {
         if (Mod::get()->getSettingValue<bool>("disable-shake")) return;
         PlayLayer::shakeCamera(duration, strength, interval);
@@ -74,7 +92,7 @@ class $modify(EncloPlayLayer, PlayLayer) {
         addChild(menu, 10000);
         m_fields->panel = EncloHacksPanel::create();
         if (m_fields->panel) {
-            m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 190.f) / 2.f});
+            m_fields->panel->setPosition({(win.width - 270.f) / 2.f, (win.height - 220.f) / 2.f});
             m_fields->panel->setVisible(false);
             addChild(m_fields->panel, 10001);
         }
