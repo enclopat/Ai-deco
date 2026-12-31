@@ -121,15 +121,19 @@ class $modify(GDAILayer, CCLayer) {
         auto scene = CCDirector::get()->getRunningScene();
         if (!scene || this->getParent() != scene) return;
 
-        m_fields->installed = true;
         auto win = CCDirector::get()->getWinSize();
 
+        // Try both bundled icon resources. Do not mark this layer as installed
+        // until the icon and menu have actually been created, so a later scene
+        // entry can retry instead of permanently losing the button.
         auto sprite = CCSprite::create("gd-ai-logo.png");
+        if (!sprite) sprite = CCSprite::create("gd-ai.png");
         if (!sprite) {
-            log::warn("GD AI logo resource could not be loaded");
+            log::warn("GD AI icon could not be loaded; will retry on the next menu entry");
             return;
         }
-        sprite->setScale(.48f);
+        sprite->setScale(.58f);
+        sprite->setVisible(true);
 
         auto button = CCMenuItemSpriteExtra::create(
             sprite, this, menu_selector(GDAILayer::onToggleGDAI)
@@ -141,6 +145,7 @@ class $modify(GDAILayer, CCLayer) {
         menu->setPosition({0.f, 0.f});
         button->setPosition({win.width - 27.f, win.height - 27.f});
         this->addChild(menu, 1000);
+        m_fields->installed = true;
 
         m_fields->panel = GDChatPanel::create();
         if (m_fields->panel) {
