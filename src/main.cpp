@@ -68,7 +68,7 @@ public:
         setAnchorPoint({.5f, .5f});
 
         // Use the custom Enclo emblem as the entire draggable button.
-        auto icon = CCSprite::create("enclo-button.png");
+        auto icon = CCSprite::create("enclo-button.png"_spr);
         if (icon) {
             icon->setPosition({28.f, 28.f});
             icon->setScale(0.44f);
@@ -151,7 +151,7 @@ class $modify(EncloMenuLayer, MenuLayer) {
         MenuLayer::onEnter();
         if (m_fields->added) return;
         auto win = CCDirector::get()->getWinSize();
-        auto icon = CCSprite::create("enclo-button.png");
+        auto icon = CCSprite::create("enclo-button.png"_spr);
         if (!icon) return;
         icon->setScale(.22f);
         auto button = CCMenuItemSpriteExtra::create(icon, this, menu_selector(EncloMenuLayer::onOpenHacks));
