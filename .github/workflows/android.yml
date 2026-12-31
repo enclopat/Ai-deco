@@ -1,9 +1,9 @@
-name: Build GD AI for Android
+name: Build Enclo Hacks Android64
 on:
   workflow_dispatch:
   push:
     branches:
-      - gd-ai-standalone
+      - enclo-hacks
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,9 +14,9 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           target: Android64
-      - name: Upload GD AI package
+      - name: Upload Enclo Hacks package
         uses: actions/upload-artifact@v4
         with:
-          name: GD-AI-Android64
+          name: Enclo-Hacks-Android64
           path: ${{ steps.build.outputs.build-output }}
           if-no-files-found: error
