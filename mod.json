@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -185,6 +185,64 @@
       "type": "bool",
       "name": "Ghost Player",
       "description": "Makes player icons semi-transparent during gameplay.",
+      "default": false
+    },
+    "reward-orbs": {
+      "type": "int",
+      "name": "Custom Orbs",
+      "description": "Extra orbs per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "followers-current": {
+      "type": "int",
+      "name": "Your Follower Count",
+      "description": "Manually enter your current Geometry Dash profile follower count.",
+      "default": 0,
+      "min": 0,
+      "max": 100000000
+    },
+    "followers-goal": {
+      "type": "int",
+      "name": "Follower Milestone Goal",
+      "description": "Follower count required to unlock the one-time milestone reward. Set to 0 to disable.",
+      "default": 100,
+      "min": 0,
+      "max": 100000000
+    },
+    "followers-reward-stars": {
+      "type": "int",
+      "name": "Follower Reward: Stars",
+      "description": "Stars awarded when the follower milestone is reached and a level is completed.",
+      "default": 10,
+      "min": 0,
+      "max": 1000000
+    },
+    "followers-reward-diamonds": {
+      "type": "int",
+      "name": "Follower Reward: Diamonds",
+      "description": "Diamonds awarded when the follower milestone is reached and a level is completed.",
+      "default": 100,
+      "min": 0,
+      "max": 1000000
+    },
+    "followers-reward-claimed": {
+      "type": "bool",
+      "name": "Follower Reward Claimed",
+      "description": "Internal one-time milestone flag. Turn off to re-arm the configured milestone.",
+      "default": false
+    },
+    "gold-icons": {
+      "type": "bool",
+      "name": "Gold Icons",
+      "description": "Tints player icons gold during gameplay.",
+      "default": false
+    },
+    "pulsing-icons": {
+      "type": "bool",
+      "name": "Pulsing Icons",
+      "description": "Makes player icons gently pulse in size during gameplay.",
       "default": false
     }
   },
