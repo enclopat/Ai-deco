@@ -165,6 +165,8 @@ public:
         m_autoClickerToggle = addToggle("Auto Clicker", 292.f, 174.f, Mod::get()->getSettingValue<bool>("auto-clicker"), menu_selector(EncloHacksPanel::onAutoClicker), true);
         m_frameStepperToggle = addToggle("Frame Stepper", 292.f, 150.f, Mod::get()->getSettingValue<bool>("frame-stepper"), menu_selector(EncloHacksPanel::onFrameStepper), true);
         addToggle("Hitborders", 292.f, 126.f, Mod::get()->getSettingValue<bool>("hitborders"), menu_selector(EncloHacksPanel::onHitborders));
+        addToggle("Hide Player", 292.f, 102.f, Mod::get()->getSettingValue<bool>("hide-player"), menu_selector(EncloHacksPanel::onHidePlayer));
+        addToggle("Ghost Player", 292.f, 78.f, Mod::get()->getSettingValue<bool>("ghost-player"), menu_selector(EncloHacksPanel::onGhostPlayer));
 
         auto actionMenu = CCMenu::create();
         actionMenu->setPosition({0.f, 0.f});
@@ -296,6 +298,14 @@ public:
 
     void onHitborders(CCObject* sender) {
         Mod::get()->setSettingValue<bool>("hitborders", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+
+    void onHidePlayer(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("hide-player", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+
+    void onGhostPlayer(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("ghost-player", static_cast<CCMenuItemToggler*>(sender)->isToggled());
     }
 
     void onInstantComplete(CCObject*) {
@@ -434,6 +444,9 @@ class $modify(EncloPlayLayer, PlayLayer) {
         bool p1WaveColorSaved = false;
         bool p2RegularColorSaved = false;
         bool p2WaveColorSaved = false;
+        bool playerOpacitySaved = false;
+        GLubyte p1OriginalOpacity = 255;
+        GLubyte p2OriginalOpacity = 255;
     };
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
@@ -564,6 +577,11 @@ class $modify(EncloPlayLayer, PlayLayer) {
         addReward(StatKey::Moons, "reward-moons");
         addReward(StatKey::Diamonds, "reward-diamonds");
         addReward(StatKey::Keys, "reward-keys");
+
+        // Extra Demon count is awarded only after completing a Demon level.
+        if (m_level && m_level->m_demon) {
+            addReward(StatKey::Demons, "reward-demons");
+        }
     }
 
     void onEnter() {
@@ -688,6 +706,18 @@ class $modify(EncloPlayLayer, PlayLayer) {
             restoreRainbowTrail();
         }
 
+        // Reversible visual player options.
+        bool hidePlayer = Mod::get()->getSettingValue<bool>("hide-player");
+        bool ghostPlayer = Mod::get()->getSettingValue<bool>("ghost-player");
+        if (!m_fields->playerOpacitySaved) {
+            if (m_player1) m_fields->p1OriginalOpacity = m_player1->getOpacity();
+            if (m_player2) m_fields->p2OriginalOpacity = m_player2->getOpacity();
+            m_fields->playerOpacitySaved = true;
+        }
+        GLubyte playerOpacity = hidePlayer ? 0 : 90;
+        if (m_player1) m_player1->setOpacity((hidePlayer || ghostPlayer) ? playerOpacity : m_fields->p1OriginalOpacity);
+        if (m_player2) m_player2->setOpacity((hidePlayer || ghostPlayer) ? playerOpacity : m_fields->p2OriginalOpacity);
+
         // Hitborders uses the game's built-in object hitbox/debug overlay.
         bool showHitborders = Mod::get()->getSettingValue<bool>("hitborders");
         if (showHitborders) {
@@ -794,6 +824,11 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
         restoreTrailVisibility();
         restoreRainbowTrail();
+        if (m_fields->playerOpacitySaved) {
+            if (m_player1) m_player1->setOpacity(m_fields->p1OriginalOpacity);
+            if (m_player2) m_player2->setOpacity(m_fields->p2OriginalOpacity);
+            m_fields->playerOpacitySaved = false;
+        }
         if (m_fields->hitbordersActive && m_debugDrawNode) {
             m_isDebugDrawEnabled = m_fields->previousDebugDrawEnabled;
             m_debugDrawNode->setVisible(m_fields->previousDebugDrawVisible);
