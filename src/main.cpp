@@ -82,6 +82,8 @@ namespace {
 
 
 
+class EncloFloatingButton;
+
 class EncloHacksPanel : public CCNode {
 protected:
     CCMenuItemToggler* m_noclipToggle = nullptr;
@@ -95,6 +97,7 @@ protected:
     CCMenuItemToggler* m_autoClickerToggle = nullptr;
     CCMenuItemToggler* m_frameStepperToggle = nullptr;
     PlayLayer* m_playLayer = nullptr;
+    EncloFloatingButton* m_floatingButton = nullptr;
 
     void setCheatToggle(char const* key, CCObject* sender, CCMenuItemToggler* toggle) {
         bool enabled = static_cast<CCMenuItemToggler*>(sender)->isToggled();
@@ -196,7 +199,7 @@ public:
         actionMenu->addChild(step);
         addChild(actionMenu);
 
-        auto closeMenu = CCMenu::create();
+        auto hideBall = CCMenuItemSpriteExtra::create(\n            ButtonSprite::create("Hide Face", "goldFont.fnt", "GJ_button_01.png", .48f),\n            this, menu_selector(EncloHacksPanel::onHideBall)\n        );\n        hideBall->setPosition({420.f, 22.f});\n        actionMenu->addChild(hideBall);\n\n        auto closeMenu = CCMenu::create();
         closeMenu->setPosition({0.f, 0.f});
         auto close = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("Close", "goldFont.fnt", "GJ_button_06.png", .58f),
@@ -220,7 +223,7 @@ public:
         return nullptr;
     }
 
-    void setPlayLayer(PlayLayer* playLayer) { m_playLayer = playLayer; }
+    void setPlayLayer(PlayLayer* playLayer) { m_playLayer = playLayer; }\n    void setFloatingButton(EncloFloatingButton* button) { m_floatingButton = button; }\n    void onHideBall(CCObject* sender);
 
     void onSafeMode(CCObject* sender) {
         bool enabled = static_cast<CCMenuItemToggler*>(sender)->isToggled();
@@ -397,7 +400,7 @@ public:
         CCDirector::get()->getTouchDispatcher()->addTargetedDelegate(this, -128, true);
     }
 
-    void onExit() override {
+    void setCompactMode(bool compact) {\n        m_compact = compact;\n        if (m_face) m_face->setVisible(!compact);\n        if (m_letter) {\n            m_letter->setVisible(true);\n            m_letter->setString(compact ? "E" : "E");\n            m_letter->setScale(compact ? 0.82f : 0.42f);\n            auto size = m_icon ? m_icon->getContentSize() : CCSizeZero;\n            m_letter->setPosition(compact ? CCPoint(size.width * .5f, size.height * .5f) : CCPoint(size.width * .82f, size.height * .82f));\n        }\n        if (m_icon) m_icon->setOpacity(compact ? 170 : 255);\n    }\n\n    void onExit() override {
         CCDirector::get()->getTouchDispatcher()->removeDelegate(this);
         CCNode::onExit();
     }
@@ -429,7 +432,7 @@ public:
     void ccTouchEnded(CCTouch*, CCEvent*) override {
         if (!m_touching) return;
         m_touching = false;
-        if (!m_moved && m_panel) m_panel->setVisible(!m_panel->isVisible());
+        if (!m_moved) {\n            if (m_compact) setCompactMode(false);\n            else if (m_panel) m_panel->setVisible(!m_panel->isVisible());\n        }
     }
 
     void ccTouchCancelled(CCTouch*, CCEvent*) override {
@@ -723,7 +726,7 @@ class $modify(EncloPlayLayer, PlayLayer) {
                 win.width - buttonSize.width * .5f - 12.f,
                 win.height * .5f
             });
-            scene->addChild(m_fields->button, 10002);
+            scene->addChild(m_fields->button, 10002);\n            if (m_fields->panel) m_fields->panel->setFloatingButton(m_fields->button);
             log::info("Enclo Hacks: floating circular button attached to gameplay scene");
         } else {
             log::error("Enclo Hacks: floating button could not be created");
