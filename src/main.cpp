@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <deque>
+#include <cstdio>
 
 using namespace geode::prelude;
 
@@ -86,6 +88,7 @@ protected:
     CCMenuItemToggler* m_iconHackToggle = nullptr;
     CCMenuItemToggler* m_jumpHackToggle = nullptr;
     CCMenuItemToggler* m_superJumpToggle = nullptr;
+    CCMenuItemToggler* m_autoRetryToggle = nullptr;
     CCMenuItemToggler* m_autoCoinsToggle = nullptr;
     CCMenuItemToggler* m_rewardToggle = nullptr;
     CCMenuItemToggler* m_speedHackToggle = nullptr;
@@ -171,6 +174,7 @@ public:
         addToggle("Hitborders", 292.f, 126.f, Mod::get()->getSettingValue<bool>("hitborders"), menu_selector(EncloHacksPanel::onHitborders));
         addToggle("Hide Player", 292.f, 102.f, Mod::get()->getSettingValue<bool>("hide-player"), menu_selector(EncloHacksPanel::onHidePlayer));
         addToggle("Ghost Player", 292.f, 78.f, Mod::get()->getSettingValue<bool>("ghost-player"), menu_selector(EncloHacksPanel::onGhostPlayer));
+        m_autoRetryToggle = addToggle("Auto Retry", 292.f, 54.f, Mod::get()->getSettingValue<bool>("auto-retry"), menu_selector(EncloHacksPanel::onAutoRetry));
         m_superJumpToggle = addToggle("Super Jump", 292.f, 30.f, Mod::get()->getSettingValue<bool>("super-jump"), menu_selector(EncloHacksPanel::onSuperJump), true);
 
         auto actionMenu = CCMenu::create();
@@ -318,6 +322,10 @@ public:
         Mod::get()->setSettingValue<bool>("ghost-player", static_cast<CCMenuItemToggler*>(sender)->isToggled());
     }
 
+    void onAutoRetry(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("auto-retry", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+
     void onInstantComplete(CCObject*) {
         if (safeModeEnabled() || !m_playLayer || m_playLayer->m_levelEndAnimationStarted) return;
         m_playLayer->levelComplete();
@@ -364,6 +372,13 @@ public:
         setAnchorPoint({.5f, .5f});
         icon->setPosition({getContentSize().width * .5f, getContentSize().height * .5f});
         addChild(icon, 1);
+        auto letter = CCLabelBMFont::create("E", "bigFont.fnt");
+        if (letter) {
+            letter->setColor(ccc3(205, 155, 255));
+            letter->setScale(0.82f);
+            letter->setPosition({visualSize.width * 0.5f, visualSize.height * 0.5f});
+            icon->addChild(letter, 10);
+        }
         return true;
     }
 
@@ -426,11 +441,20 @@ class $modify(EncloPlayLayer, PlayLayer) {
     struct Fields {
         EncloHacksPanel* panel = nullptr;
         EncloFloatingButton* button = nullptr;
+        CCLabelBMFont* countersLabel = nullptr;
+        CCLabelBMFont* progressLabel = nullptr;
         CCNode* overlayScene = nullptr;
         CCDrawNode* hitboxTrail = nullptr;
         CCDrawNode* coinTracer = nullptr;
         std::vector<CCPoint> trailPoints;
         std::vector<EffectGameObject*> coins;
+        std::deque<float> clickTimes;
+        float sessionTime = 0.f;
+        float hudRefreshTimer = 0.f;
+        int totalClicks = 0;
+        int totalDeaths = 0;
+        bool deathCountedThisAttempt = false;
+        bool autoRetryScheduled = false;
         bool added = false;
         bool jumpButtonHeld = false;
         bool customRewardGiven = false;
@@ -465,9 +489,24 @@ class $modify(EncloPlayLayer, PlayLayer) {
         GLubyte p2OriginalOpacity = 255;
     };
 
+    void onAutoRetryTimer(float) {
+        m_fields->autoRetryScheduled = false;
+        if (!isRunning() || m_levelEndAnimationStarted) return;
+        resetLevel();
+    }
+
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (Mod::get()->getSettingValue<bool>("noclip") && !safeModeEnabled()) return;
+        bool isPlayerDeath = player == m_player1 || player == m_player2;
+        if (isPlayerDeath && !m_fields->deathCountedThisAttempt) {
+            m_fields->deathCountedThisAttempt = true;
+            ++m_fields->totalDeaths;
+        }
         PlayLayer::destroyPlayer(player, object);
+        if (isPlayerDeath && Mod::get()->getSettingValue<bool>("auto-retry") && !m_fields->autoRetryScheduled) {
+            m_fields->autoRetryScheduled = true;
+            this->scheduleOnce(schedule_selector(EncloPlayLayer::onAutoRetryTimer), 0.45f);
+        }
     }
 
     void shakeCamera(float duration, float strength, float interval) {
@@ -521,6 +560,11 @@ class $modify(EncloPlayLayer, PlayLayer) {
         bool wasOnGround = isJumpInput && m_player1 && m_player1->m_isOnGround;
         if (isJumpInput) m_fields->jumpButtonHeld = down;
 
+        if (down && isPlayer1) {
+            ++m_fields->totalClicks;
+            m_fields->clickTimes.push_back(m_fields->sessionTime);
+        }
+
         PlayLayer::handleButton(down, button, isPlayer1);
 
         // Boost the initial grounded jump while preserving the direction of gravity.
@@ -561,6 +605,9 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
     void resetLevel() {
         PlayLayer::resetLevel();
+        this->unschedule(schedule_selector(EncloPlayLayer::onAutoRetryTimer));
+        m_fields->autoRetryScheduled = false;
+        m_fields->deathCountedThisAttempt = false;
         m_fields->customRewardGiven = false;
         m_fields->jumpButtonHeld = false;
         g_autoLastProgress = -1;
@@ -682,11 +729,52 @@ class $modify(EncloPlayLayer, PlayLayer) {
             log::error("Enclo Hacks: floating button could not be created");
         }
 
+        m_fields->countersLabel = CCLabelBMFont::create("DPS: 0.00 | CPS: 0 | Clicks: 0", "bigFont.fnt");
+        if (m_fields->countersLabel) {
+            m_fields->countersLabel->setScale(0.38f);
+            m_fields->countersLabel->setPosition({win.width * 0.5f, win.height - 16.f});
+            m_fields->countersLabel->setVisible(Mod::get()->getSettingValue<bool>("show-counters"));
+            scene->addChild(m_fields->countersLabel, 10003);
+        }
+        m_fields->progressLabel = CCLabelBMFont::create("Progress: 0%", "bigFont.fnt");
+        if (m_fields->progressLabel) {
+            m_fields->progressLabel->setScale(0.38f);
+            m_fields->progressLabel->setPosition({win.width * 0.5f, win.height - 32.f});
+            m_fields->progressLabel->setVisible(Mod::get()->getSettingValue<bool>("show-progress"));
+            scene->addChild(m_fields->progressLabel, 10003);
+        }
+
         m_fields->added = m_fields->button != nullptr;
     }
 
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
+
+        m_fields->sessionTime += std::max(dt, 0.f);
+        while (!m_fields->clickTimes.empty() && m_fields->sessionTime - m_fields->clickTimes.front() > 1.f) {
+            m_fields->clickTimes.pop_front();
+        }
+        m_fields->hudRefreshTimer += std::max(dt, 0.f);
+        if (m_fields->hudRefreshTimer >= 0.1f) {
+            m_fields->hudRefreshTimer = 0.f;
+            if (m_fields->countersLabel) {
+                char counterText[128];
+                float dps = m_fields->sessionTime > 0.05f
+                    ? static_cast<float>(m_fields->totalDeaths) / m_fields->sessionTime
+                    : 0.f;
+                std::snprintf(counterText, sizeof(counterText), "DPS: %.2f | CPS: %d | Clicks: %d",
+                    dps, static_cast<int>(m_fields->clickTimes.size()), m_fields->totalClicks);
+                m_fields->countersLabel->setString(counterText);
+                m_fields->countersLabel->setVisible(Mod::get()->getSettingValue<bool>("show-counters"));
+            }
+            if (m_fields->progressLabel) {
+                char progressText[48];
+                int progress = std::clamp(static_cast<int>(m_gameState.m_currentProgress), 0, 100);
+                std::snprintf(progressText, sizeof(progressText), "Progress: %d%%", progress);
+                m_fields->progressLabel->setString(progressText);
+                m_fields->progressLabel->setVisible(Mod::get()->getSettingValue<bool>("show-progress"));
+            }
+        }
 
         // Disable trails without permanently changing their saved visibility.
         bool hideTrails = Mod::get()->getSettingValue<bool>("disable-trails");
@@ -871,6 +959,14 @@ class $modify(EncloPlayLayer, PlayLayer) {
     }
 
     void onExit() {
+        if (m_fields->countersLabel) {
+            m_fields->countersLabel->removeFromParentAndCleanup(true);
+            m_fields->countersLabel = nullptr;
+        }
+        if (m_fields->progressLabel) {
+            m_fields->progressLabel->removeFromParentAndCleanup(true);
+            m_fields->progressLabel = nullptr;
+        }
         if (m_fields->hitboxTrail) {
             m_fields->hitboxTrail->removeFromParentAndCleanup(true);
             m_fields->hitboxTrail = nullptr;
