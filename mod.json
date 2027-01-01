@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -250,5 +250,8 @@
     "sprites": [
       "resources/enclo-button.png"
     ]
+  },
+  "dependencies": {
+    "alphalaneous.badges_api_reimagined": ">=v1.0.5"
   }
 }
