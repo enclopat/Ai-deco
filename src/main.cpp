@@ -361,7 +361,7 @@ protected:
     bool m_touching = false;
     bool m_moved = false;
     bool m_compact = false;
-    CCNode* m_icon = nullptr;
+    CCSprite* m_icon = nullptr;
     SimplePlayer* m_face = nullptr;
     CCLabelBMFont* m_letter = nullptr;
     CCPoint m_offset = CCPointZero;
@@ -435,7 +435,7 @@ public:
                 ? CCPoint(size.width * .5f, size.height * .5f)
                 : CCPoint(size.width * .82f, size.height * .82f));
         }
-        if (m_icon) m_icon->setOpacity(compact ? 190 : 255);
+
     }
 
     void onEnter() override {
