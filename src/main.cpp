@@ -3,6 +3,9 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/GameManager.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/CCScheduler.hpp>
+#include <cmath>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -10,6 +13,47 @@
 using namespace geode::prelude;
 
 namespace {
+    int g_frameStepsQueued = 0;
+    int64_t g_autoLastProgress = -1;
+    int g_autoClickTicks = 0;
+    int g_autoHoldTicks = 0;
+    bool g_frameAudioFrozen = false;
+
+    void queueFrameStep() {
+        g_frameStepsQueued = std::min(g_frameStepsQueued + 1, 8);
+    }
+
+    void setFrameAudioFrozen(bool frozen) {
+        if (frozen == g_frameAudioFrozen) return;
+        auto audio = FMODAudioEngine::get();
+        if (!audio || !audio->m_globalChannel) return;
+        audio->m_globalChannel->setPaused(frozen);
+        g_frameAudioFrozen = frozen;
+    }
+
+    ccColor3B rainbowColor(float hue) {
+        hue = std::fmod(hue, 1.f);
+        if (hue < 0.f) hue += 1.f;
+        float h = hue * 6.f;
+        int sector = static_cast<int>(h);
+        float f = h - static_cast<float>(sector);
+        float p = 0.f, q = 1.f - f, t = f;
+        float r = 1.f, g = 0.f, b = 0.f;
+        switch (sector % 6) {
+            case 0: r = 1.f; g = t; b = p; break;
+            case 1: r = q; g = 1.f; b = p; break;
+            case 2: r = p; g = 1.f; b = t; break;
+            case 3: r = p; g = q; b = 1.f; break;
+            case 4: r = t; g = p; b = 1.f; break;
+            default: r = 1.f; g = p; b = q; break;
+        }
+        return {
+            static_cast<GLubyte>(r * 255.f),
+            static_cast<GLubyte>(g * 255.f),
+            static_cast<GLubyte>(b * 255.f)
+        };
+    }
+
     bool safeModeEnabled() {
         return Mod::get()->getSettingValue<bool>("safe-mode");
     }
@@ -20,6 +64,9 @@ namespace {
         Mod::get()->setSettingValue<bool>("jump-hack", false);
         Mod::get()->setSettingValue<bool>("auto-collect-coins", false);
         Mod::get()->setSettingValue<bool>("custom-reward", false);
+        Mod::get()->setSettingValue<bool>("speedhack", false);
+        Mod::get()->setSettingValue<bool>("auto-clicker", false);
+        Mod::get()->setSettingValue<bool>("frame-stepper", false);
     }
 
     bool isCoinObject(GameObject* object) {
@@ -37,6 +84,10 @@ protected:
     CCMenuItemToggler* m_jumpHackToggle = nullptr;
     CCMenuItemToggler* m_autoCoinsToggle = nullptr;
     CCMenuItemToggler* m_rewardToggle = nullptr;
+    CCMenuItemToggler* m_speedHackToggle = nullptr;
+    CCMenuItemToggler* m_autoClickerToggle = nullptr;
+    CCMenuItemToggler* m_frameStepperToggle = nullptr;
+    PlayLayer* m_playLayer = nullptr;
 
     void setCheatToggle(char const* key, CCObject* sender, CCMenuItemToggler* toggle) {
         bool enabled = static_cast<CCMenuItemToggler*>(sender)->isToggled();
@@ -51,8 +102,9 @@ public:
     bool init() {
         if (!CCNode::init()) return false;
 
-        constexpr float panelWidth = 280.f;
-        constexpr float panelHeight = 470.f;
+        // Wide, short, two-column layout: easier to use on a phone in landscape.
+        constexpr float panelWidth = 560.f;
+        constexpr float panelHeight = 340.f;
         setContentSize({panelWidth, panelHeight});
 
         auto bg = CCScale9Sprite::create("GJ_square01.png");
@@ -62,12 +114,12 @@ public:
         addChild(bg);
 
         auto title = CCLabelBMFont::create("ENCLO HACKS", "goldFont.fnt");
-        title->setPosition({panelWidth * .5f, 438.f});
+        title->setPosition({panelWidth * .5f, 314.f});
         title->setScale(.68f);
         addChild(title);
 
         auto sub = CCLabelBMFont::create("have over 100+ hacks!", "bigFont.fnt");
-        sub->setPosition({panelWidth * .5f, 416.f});
+        sub->setPosition({panelWidth * .5f, 295.f});
         sub->setScale(.39f);
         addChild(sub);
 
@@ -75,48 +127,63 @@ public:
         menu->setPosition({0.f, 0.f});
         addChild(menu);
 
-        auto addToggle = [&](char const* text, float y, bool value, SEL_MenuHandler handler, bool red = false) -> CCMenuItemToggler* {
+        auto addToggle = [&](char const* text, float x, float y, bool value, SEL_MenuHandler handler, bool red = false) -> CCMenuItemToggler* {
             auto label = CCLabelBMFont::create(text, "bigFont.fnt");
             if (label) {
                 label->setAnchorPoint({0.f, .5f});
-                label->setPosition({18.f, y});
-                label->setScale(.39f);
+                label->setPosition({x, y});
+                label->setScale(.37f);
                 if (red) label->setColor(ccc3(255, 65, 65));
                 addChild(label);
             }
 
-            auto toggle = CCMenuItemToggler::createWithStandardSprites(this, handler, .72f);
+            auto toggle = CCMenuItemToggler::createWithStandardSprites(this, handler, .68f);
             if (!toggle) return nullptr;
-            toggle->setPosition({248.f, y});
+            toggle->setPosition({x + 226.f, y});
             toggle->toggle(value);
             menu->addChild(toggle);
             return toggle;
         };
 
-        addToggle("Safe Mode", 385.f, Mod::get()->getSettingValue<bool>("safe-mode"), menu_selector(EncloHacksPanel::onSafeMode));
-        addToggle("Auto Safe Mode", 352.f, Mod::get()->getSettingValue<bool>("auto-safe-mode"), menu_selector(EncloHacksPanel::onAutoSafeMode));
-        addToggle("Hitbox Trail", 319.f, Mod::get()->getSettingValue<bool>("hitbox-trail"), menu_selector(EncloHacksPanel::onHitboxTrail));
-        addToggle("Disable Screen Shake", 286.f, Mod::get()->getSettingValue<bool>("disable-shake"), menu_selector(EncloHacksPanel::onShake));
-        m_noclipToggle = addToggle("Noclip", 253.f, Mod::get()->getSettingValue<bool>("noclip"), menu_selector(EncloHacksPanel::onNoclip), true);
-        m_iconHackToggle = addToggle("Icon Hack", 220.f, Mod::get()->getSettingValue<bool>("icon-hack"), menu_selector(EncloHacksPanel::onIconHack), true);
-        m_jumpHackToggle = addToggle("Jump Hack", 187.f, Mod::get()->getSettingValue<bool>("jump-hack"), menu_selector(EncloHacksPanel::onJumpHack), true);
-        m_autoCoinsToggle = addToggle("Auto Collect Coins", 154.f, Mod::get()->getSettingValue<bool>("auto-collect-coins"), menu_selector(EncloHacksPanel::onAutoCoins), true);
-        addToggle("Coins Tracer", 121.f, Mod::get()->getSettingValue<bool>("coins-tracer"), menu_selector(EncloHacksPanel::onCoinsTracer));
-        m_rewardToggle = addToggle("Custom Reward", 88.f, Mod::get()->getSettingValue<bool>("custom-reward"), menu_selector(EncloHacksPanel::onCustomReward), true);
+        // Left column: original controls
+        addToggle("Safe Mode", 18.f, 270.f, Mod::get()->getSettingValue<bool>("safe-mode"), menu_selector(EncloHacksPanel::onSafeMode));
+        addToggle("Auto Safe Mode", 18.f, 246.f, Mod::get()->getSettingValue<bool>("auto-safe-mode"), menu_selector(EncloHacksPanel::onAutoSafeMode));
+        addToggle("Hitbox Trail", 18.f, 222.f, Mod::get()->getSettingValue<bool>("hitbox-trail"), menu_selector(EncloHacksPanel::onHitboxTrail));
+        addToggle("Disable Screen Shake", 18.f, 198.f, Mod::get()->getSettingValue<bool>("disable-shake"), menu_selector(EncloHacksPanel::onShake));
+        m_noclipToggle = addToggle("Noclip", 18.f, 174.f, Mod::get()->getSettingValue<bool>("noclip"), menu_selector(EncloHacksPanel::onNoclip), true);
+        m_iconHackToggle = addToggle("Icon Hack", 18.f, 150.f, Mod::get()->getSettingValue<bool>("icon-hack"), menu_selector(EncloHacksPanel::onIconHack), true);
+        m_jumpHackToggle = addToggle("Jump Hack", 18.f, 126.f, Mod::get()->getSettingValue<bool>("jump-hack"), menu_selector(EncloHacksPanel::onJumpHack), true);
+        m_autoCoinsToggle = addToggle("Auto Collect Coins", 18.f, 102.f, Mod::get()->getSettingValue<bool>("auto-collect-coins"), menu_selector(EncloHacksPanel::onAutoCoins), true);
+        addToggle("Coins Tracer", 18.f, 78.f, Mod::get()->getSettingValue<bool>("coins-tracer"), menu_selector(EncloHacksPanel::onCoinsTracer));
+        m_rewardToggle = addToggle("Custom Reward", 18.f, 54.f, Mod::get()->getSettingValue<bool>("custom-reward"), menu_selector(EncloHacksPanel::onCustomReward), true);
 
-        auto note = CCLabelBMFont::create("Red = cheat hack", "chatFont.fnt");
-        if (note) {
-            note->setPosition({panelWidth * .5f, 61.f});
-            note->setScale(.39f);
-            addChild(note);
-        }
+        // Right column: new controls
+        m_speedHackToggle = addToggle("Speedhack 1-100x", 292.f, 270.f, Mod::get()->getSettingValue<bool>("speedhack"), menu_selector(EncloHacksPanel::onSpeedHack), true);
+        addToggle("Practice Music Sync", 292.f, 246.f, Mod::get()->getSettingValue<bool>("practice-music-sync"), menu_selector(EncloHacksPanel::onPracticeMusicSync));
+        addToggle("Disable Trails", 292.f, 222.f, Mod::get()->getSettingValue<bool>("disable-trails"), menu_selector(EncloHacksPanel::onDisableTrails));
+        addToggle("Rainbow Trail", 292.f, 198.f, Mod::get()->getSettingValue<bool>("rainbow-trail"), menu_selector(EncloHacksPanel::onRainbowTrail));
+        m_autoClickerToggle = addToggle("Auto Clicker", 292.f, 174.f, Mod::get()->getSettingValue<bool>("auto-clicker"), menu_selector(EncloHacksPanel::onAutoClicker), true);
+        m_frameStepperToggle = addToggle("Frame Stepper", 292.f, 150.f, Mod::get()->getSettingValue<bool>("frame-stepper"), menu_selector(EncloHacksPanel::onFrameStepper), true);
+        addToggle("Hitborders", 292.f, 126.f, Mod::get()->getSettingValue<bool>("hitborders"), menu_selector(EncloHacksPanel::onHitborders));
 
-        auto rewardNote = CCLabelBMFont::create("Reward amounts: Geode mod settings", "chatFont.fnt");
-        if (rewardNote) {
-            rewardNote->setPosition({panelWidth * .5f, 43.f});
-            rewardNote->setScale(.32f);
-            addChild(rewardNote);
-        }
+        auto actionMenu = CCMenu::create();
+        actionMenu->setPosition({0.f, 0.f});
+        auto instant = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Instant Complete", "goldFont.fnt", "GJ_button_06.png", .48f),
+            this,
+            menu_selector(EncloHacksPanel::onInstantComplete)
+        );
+        instant->setPosition({420.f, 88.f});
+        actionMenu->addChild(instant);
+
+        auto step = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Step 1 Frame", "goldFont.fnt", "GJ_button_01.png", .48f),
+            this,
+            menu_selector(EncloHacksPanel::onStepFrame)
+        );
+        step->setPosition({420.f, 54.f});
+        actionMenu->addChild(step);
+        addChild(actionMenu);
 
         auto closeMenu = CCMenu::create();
         closeMenu->setPosition({0.f, 0.f});
@@ -125,7 +192,7 @@ public:
             this,
             menu_selector(EncloHacksPanel::onClose)
         );
-        close->setPosition({panelWidth * .5f, 15.f});
+        close->setPosition({panelWidth * .5f, 18.f});
         closeMenu->addChild(close);
         addChild(closeMenu);
 
@@ -142,6 +209,8 @@ public:
         return nullptr;
     }
 
+    void setPlayLayer(PlayLayer* playLayer) { m_playLayer = playLayer; }
+
     void onSafeMode(CCObject* sender) {
         bool enabled = static_cast<CCMenuItemToggler*>(sender)->isToggled();
         Mod::get()->setSettingValue<bool>("safe-mode", enabled);
@@ -152,6 +221,11 @@ public:
             if (m_jumpHackToggle) m_jumpHackToggle->toggle(false);
             if (m_autoCoinsToggle) m_autoCoinsToggle->toggle(false);
             if (m_rewardToggle) m_rewardToggle->toggle(false);
+            if (m_speedHackToggle) m_speedHackToggle->toggle(false);
+            if (m_autoClickerToggle) m_autoClickerToggle->toggle(false);
+            if (m_frameStepperToggle) m_frameStepperToggle->toggle(false);
+            g_frameStepsQueued = 0;
+            setFrameAudioFrozen(false);
         }
     }
 
@@ -189,6 +263,50 @@ public:
 
     void onCustomReward(CCObject* sender) {
         setCheatToggle("custom-reward", sender, m_rewardToggle);
+    }
+
+    void onSpeedHack(CCObject* sender) {
+        setCheatToggle("speedhack", sender, m_speedHackToggle);
+    }
+
+    void onPracticeMusicSync(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("practice-music-sync", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+
+    void onDisableTrails(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("disable-trails", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+
+    void onRainbowTrail(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("rainbow-trail", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+
+    void onAutoClicker(CCObject* sender) {
+        setCheatToggle("auto-clicker", sender, m_autoClickerToggle);
+        g_autoLastProgress = -1;
+        g_autoClickTicks = 0;
+        g_autoHoldTicks = 0;
+    }
+
+    void onFrameStepper(CCObject* sender) {
+        setCheatToggle("frame-stepper", sender, m_frameStepperToggle);
+        g_frameStepsQueued = 0;
+        if (!Mod::get()->getSettingValue<bool>("frame-stepper")) setFrameAudioFrozen(false);
+    }
+
+    void onHitborders(CCObject* sender) {
+        Mod::get()->setSettingValue<bool>("hitborders", static_cast<CCMenuItemToggler*>(sender)->isToggled());
+    }
+
+    void onInstantComplete(CCObject*) {
+        if (safeModeEnabled() || !m_playLayer || m_playLayer->m_levelEndAnimationStarted) return;
+        m_playLayer->levelComplete();
+    }
+
+    void onStepFrame(CCObject*) {
+        if (m_playLayer && Mod::get()->getSettingValue<bool>("frame-stepper") && !safeModeEnabled()) {
+            queueFrameStep();
+        }
     }
 
     void onClose(CCObject*) {
@@ -298,6 +416,24 @@ class $modify(EncloPlayLayer, PlayLayer) {
         bool customRewardGiven = false;
         bool autoSafeForced = false;
         bool previousSafeMode = false;
+        bool hitbordersActive = false;
+        bool previousDebugDrawEnabled = false;
+        bool previousDebugDrawVisible = false;
+        bool trailVisibilitySaved = false;
+        bool p1RegularVisible = true;
+        bool p1WaveVisible = true;
+        bool p2RegularVisible = true;
+        bool p2WaveVisible = true;
+        bool rainbowTrailActive = false;
+        float rainbowHue = 0.f;
+        ccColor3B p1RegularColor = {255, 255, 255};
+        ccColor3B p1WaveColor = {255, 255, 255};
+        ccColor3B p2RegularColor = {255, 255, 255};
+        ccColor3B p2WaveColor = {255, 255, 255};
+        bool p1RegularColorSaved = false;
+        bool p1WaveColorSaved = false;
+        bool p2RegularColorSaved = false;
+        bool p2WaveColorSaved = false;
     };
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
@@ -308,6 +444,46 @@ class $modify(EncloPlayLayer, PlayLayer) {
     void shakeCamera(float duration, float strength, float interval) {
         if (Mod::get()->getSettingValue<bool>("disable-shake")) return;
         PlayLayer::shakeCamera(duration, strength, interval);
+    }
+
+    void togglePracticeMode(bool practice) {
+        bool syncMusic = Mod::get()->getSettingValue<bool>("practice-music-sync");
+        if (practice && syncMusic) m_practiceMusicSync = true;
+        PlayLayer::togglePracticeMode(practice);
+        if (practice && syncMusic) m_practiceMusicSync = true;
+    }
+
+    void restoreTrailVisibility() {
+        if (m_player1 && m_fields->trailVisibilitySaved) {
+            if (m_player1->m_regularTrail) m_player1->m_regularTrail->setVisible(m_fields->p1RegularVisible);
+            if (m_player1->m_waveTrail) m_player1->m_waveTrail->setVisible(m_fields->p1WaveVisible);
+        }
+        if (m_player2 && m_fields->trailVisibilitySaved) {
+            if (m_player2->m_regularTrail) m_player2->m_regularTrail->setVisible(m_fields->p2RegularVisible);
+            if (m_player2->m_waveTrail) m_player2->m_waveTrail->setVisible(m_fields->p2WaveVisible);
+        }
+        m_fields->trailVisibilitySaved = false;
+    }
+
+    void restoreRainbowTrail() {
+        if (!m_fields->rainbowTrailActive) return;
+        if (m_player1) {
+            if (m_player1->m_regularTrail && m_fields->p1RegularColorSaved)
+                m_player1->m_regularTrail->setColor(m_fields->p1RegularColor);
+            if (m_player1->m_waveTrail && m_fields->p1WaveColorSaved)
+                m_player1->m_waveTrail->setColor(m_fields->p1WaveColor);
+        }
+        if (m_player2) {
+            if (m_player2->m_regularTrail && m_fields->p2RegularColorSaved)
+                m_player2->m_regularTrail->setColor(m_fields->p2RegularColor);
+            if (m_player2->m_waveTrail && m_fields->p2WaveColorSaved)
+                m_player2->m_waveTrail->setColor(m_fields->p2WaveColor);
+        }
+        m_fields->p1RegularColorSaved = false;
+        m_fields->p1WaveColorSaved = false;
+        m_fields->p2RegularColorSaved = false;
+        m_fields->p2WaveColorSaved = false;
+        m_fields->rainbowTrailActive = false;
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {
@@ -348,6 +524,9 @@ class $modify(EncloPlayLayer, PlayLayer) {
         PlayLayer::resetLevel();
         m_fields->customRewardGiven = false;
         m_fields->jumpButtonHeld = false;
+        g_autoLastProgress = -1;
+        g_autoClickTicks = 0;
+        g_autoHoldTicks = 0;
 
         if (!Mod::get()->getSettingValue<bool>("auto-collect-coins") || safeModeEnabled()) return;
 
@@ -389,6 +568,7 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
     void onEnter() {
         PlayLayer::onEnter();
+        if (m_isPracticeMode && Mod::get()->getSettingValue<bool>("practice-music-sync")) m_practiceMusicSync = true;
 
         m_fields->previousSafeMode = safeModeEnabled();
         m_fields->autoSafeForced =
@@ -414,9 +594,10 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
         m_fields->panel = EncloHacksPanel::create();
         if (m_fields->panel) {
+            m_fields->panel->setPlayLayer(this);
             m_fields->panel->setPosition({
-                (win.width - 280.f) / 2.f,
-                (win.height - 470.f) / 2.f
+                (win.width - 560.f) / 2.f,
+                (win.height - 340.f) / 2.f
             });
             m_fields->panel->setVisible(false);
             scene->addChild(m_fields->panel, 10001);
@@ -440,6 +621,92 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
+
+        // Disable trails without permanently changing their saved visibility.
+        bool hideTrails = Mod::get()->getSettingValue<bool>("disable-trails");
+        if (hideTrails) {
+            if (!m_fields->trailVisibilitySaved) {
+                if (m_player1) {
+                    if (m_player1->m_regularTrail) m_fields->p1RegularVisible = m_player1->m_regularTrail->isVisible();
+                    if (m_player1->m_waveTrail) m_fields->p1WaveVisible = m_player1->m_waveTrail->isVisible();
+                }
+                if (m_player2) {
+                    if (m_player2->m_regularTrail) m_fields->p2RegularVisible = m_player2->m_regularTrail->isVisible();
+                    if (m_player2->m_waveTrail) m_fields->p2WaveVisible = m_player2->m_waveTrail->isVisible();
+                }
+                m_fields->trailVisibilitySaved = true;
+            }
+            if (m_player1) {
+                if (m_player1->m_regularTrail) m_player1->m_regularTrail->setVisible(false);
+                if (m_player1->m_waveTrail) m_player1->m_waveTrail->setVisible(false);
+            }
+            if (m_player2) {
+                if (m_player2->m_regularTrail) m_player2->m_regularTrail->setVisible(false);
+                if (m_player2->m_waveTrail) m_player2->m_waveTrail->setVisible(false);
+            }
+        } else if (m_fields->trailVisibilitySaved) {
+            restoreTrailVisibility();
+        }
+
+        // Rainbow trail: tint regular motion streaks and wave streaks, then restore original colours.
+        bool rainbow = Mod::get()->getSettingValue<bool>("rainbow-trail");
+        if (rainbow) {
+            if (!m_fields->rainbowTrailActive) {
+                if (m_player1) {
+                    if (m_player1->m_regularTrail) {
+                        m_fields->p1RegularColor = m_player1->m_regularTrail->getColor();
+                        m_fields->p1RegularColorSaved = true;
+                    }
+                    if (m_player1->m_waveTrail) {
+                        m_fields->p1WaveColor = m_player1->m_waveTrail->getColor();
+                        m_fields->p1WaveColorSaved = true;
+                    }
+                }
+                if (m_player2) {
+                    if (m_player2->m_regularTrail) {
+                        m_fields->p2RegularColor = m_player2->m_regularTrail->getColor();
+                        m_fields->p2RegularColorSaved = true;
+                    }
+                    if (m_player2->m_waveTrail) {
+                        m_fields->p2WaveColor = m_player2->m_waveTrail->getColor();
+                        m_fields->p2WaveColorSaved = true;
+                    }
+                }
+                m_fields->rainbowTrailActive = true;
+            }
+            m_fields->rainbowHue = std::fmod(m_fields->rainbowHue + std::max(dt, 0.f) * .45f, 1.f);
+            auto color = rainbowColor(m_fields->rainbowHue);
+            if (m_player1) {
+                if (m_player1->m_regularTrail) m_player1->m_regularTrail->setColor(color);
+                if (m_player1->m_waveTrail) m_player1->m_waveTrail->setColor(color);
+            }
+            if (m_player2) {
+                if (m_player2->m_regularTrail) m_player2->m_regularTrail->setColor(color);
+                if (m_player2->m_waveTrail) m_player2->m_waveTrail->setColor(color);
+            }
+        } else {
+            restoreRainbowTrail();
+        }
+
+        // Hitborders uses the game's built-in object hitbox/debug overlay.
+        bool showHitborders = Mod::get()->getSettingValue<bool>("hitborders");
+        if (showHitborders) {
+            if (!m_fields->hitbordersActive) {
+                m_fields->previousDebugDrawEnabled = m_isDebugDrawEnabled;
+                m_fields->previousDebugDrawVisible = m_debugDrawNode && m_debugDrawNode->isVisible();
+                m_fields->hitbordersActive = true;
+            }
+            m_isDebugDrawEnabled = true;
+            if (m_debugDrawNode) m_debugDrawNode->setVisible(true);
+            this->updateDebugDraw();
+        } else if (m_fields->hitbordersActive) {
+            m_isDebugDrawEnabled = m_fields->previousDebugDrawEnabled;
+            if (m_debugDrawNode) {
+                m_debugDrawNode->setVisible(m_fields->previousDebugDrawVisible);
+                if (!m_fields->previousDebugDrawEnabled) m_debugDrawNode->clear();
+            }
+            m_fields->hitbordersActive = false;
+        }
 
         if (!m_player1 || !m_objectLayer) return;
 
@@ -525,6 +792,19 @@ class $modify(EncloPlayLayer, PlayLayer) {
             m_fields->panel = nullptr;
         }
 
+        restoreTrailVisibility();
+        restoreRainbowTrail();
+        if (m_fields->hitbordersActive && m_debugDrawNode) {
+            m_isDebugDrawEnabled = m_fields->previousDebugDrawEnabled;
+            m_debugDrawNode->setVisible(m_fields->previousDebugDrawVisible);
+            if (!m_fields->previousDebugDrawEnabled) m_debugDrawNode->clear();
+            m_fields->hitbordersActive = false;
+        }
+        g_frameStepsQueued = 0;
+        setFrameAudioFrozen(false);
+        g_autoLastProgress = -1;
+        g_autoClickTicks = 0;
+        g_autoHoldTicks = 0;
         m_fields->trailPoints.clear();
         m_fields->coins.clear();
         m_fields->overlayScene = nullptr;
@@ -548,6 +828,68 @@ class $modify(EncloGameManager, GameManager) {
     bool isColorUnlocked(int id, UnlockType type) {
         if (Mod::get()->getSettingValue<bool>("icon-hack") && !safeModeEnabled()) return true;
         return GameManager::isColorUnlocked(id, type);
+    }
+};
+
+// Global scheduler speed multiplier. The slider is configured in Geode settings from 1x to 100x.
+class $modify(EncloScheduler, CCScheduler) {
+    void update(float dt) {
+        float speed = 1.f;
+        if (Mod::get()->getSettingValue<bool>("speedhack") && !safeModeEnabled()) {
+            speed = std::clamp(Mod::get()->getSettingValue<float>("speed-multiplier"), 1.f, 100.f);
+        }
+        CCScheduler::update(dt * speed);
+    }
+};
+
+// Frame stepping and automatic input use the actual game-layer update hooks.
+class $modify(EncloBaseLayer, GJBaseGameLayer) {
+    void update(float dt) {
+        auto playLayer = typeinfo_cast<PlayLayer*>(this);
+        bool stepMode = playLayer &&
+            Mod::get()->getSettingValue<bool>("frame-stepper") &&
+            !safeModeEnabled();
+
+        if (stepMode) {
+            setFrameAudioFrozen(true);
+            if (g_frameStepsQueued > 0) {
+                --g_frameStepsQueued;
+                GJBaseGameLayer::update(1.f / 240.f);
+            }
+            return;
+        }
+
+        if (g_frameAudioFrozen) setFrameAudioFrozen(false);
+        g_frameStepsQueued = 0;
+        GJBaseGameLayer::update(dt);
+    }
+
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
+
+        auto playLayer = typeinfo_cast<PlayLayer*>(this);
+        if (!playLayer) return;
+
+        bool clicker = Mod::get()->getSettingValue<bool>("auto-clicker") && !safeModeEnabled();
+        auto progress = static_cast<int64_t>(m_gameState.m_currentProgress);
+        if (progress == g_autoLastProgress) return;
+        g_autoLastProgress = progress;
+
+        if (g_autoHoldTicks > 0) {
+            --g_autoHoldTicks;
+            if (g_autoHoldTicks == 0 || !clicker) {
+                g_autoHoldTicks = 0;
+                this->handleButton(false, 1, true);
+            }
+        }
+        if (!clicker) return;
+
+        // 10 clicks per second at the game's 240 physics ticks per second.
+        if (++g_autoClickTicks >= 24 && g_autoHoldTicks == 0) {
+            this->handleButton(true, 1, true);
+            g_autoHoldTicks = 2;
+            g_autoClickTicks = 0;
+        }
     }
 };
 
@@ -579,8 +921,8 @@ class $modify(EncloMenuLayer, MenuLayer) {
         m_fields->panel = EncloHacksPanel::create();
         if (m_fields->panel) {
             m_fields->panel->setPosition({
-                (win.width - 280.f) / 2.f,
-                (win.height - 470.f) / 2.f
+                (win.width - 560.f) / 2.f,
+                (win.height - 340.f) / 2.f
             });
             m_fields->panel->setVisible(false);
             addChild(m_fields->panel, 1001);
