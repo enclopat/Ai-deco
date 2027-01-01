@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -250,6 +250,24 @@
       "name": "Super Jump",
       "description": "Increases the initial grounded jump height by 70%. Disabled by Safe Mode.",
       "default": false
+    },
+    "auto-retry": {
+      "type": "bool",
+      "name": "Auto Retry",
+      "description": "Automatically restarts the current attempt shortly after a player death.",
+      "default": false
+    },
+    "show-counters": {
+      "type": "bool",
+      "name": "Show DPS/CPS Counter",
+      "description": "Shows average deaths per second, rolling one-second clicks per second, and total clicks during the current level session.",
+      "default": true
+    },
+    "show-progress": {
+      "type": "bool",
+      "name": "Show Progress HUD",
+      "description": "Shows current level progress at the top of the screen while playing.",
+      "default": true
     }
   },
   "resources": {
