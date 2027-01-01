@@ -436,6 +436,12 @@ class $modify(EncloPlayLayer, PlayLayer) {
         bool p2WaveVisible = true;
         bool rainbowTrailActive = false;
         float rainbowHue = 0.f;
+        float iconPulseTime = 0.f;
+        bool iconVisualsSaved = false;
+        ccColor3B p1OriginalColor = {255, 255, 255};
+        ccColor3B p2OriginalColor = {255, 255, 255};
+        float p1OriginalScale = 1.f;
+        float p2OriginalScale = 1.f;
         ccColor3B p1RegularColor = {255, 255, 255};
         ccColor3B p1WaveColor = {255, 255, 255};
         ccColor3B p2RegularColor = {255, 255, 255};
@@ -580,6 +586,25 @@ class $modify(EncloPlayLayer, PlayLayer) {
         // Silver coins are user coins; gold coins are secret coins.
         addReward(StatKey::UserCoins, "reward-silver-coins");
         addReward(StatKey::Coins, "reward-gold-coins");
+        addReward(StatKey::Orbs, "reward-orbs");
+
+        // Follower milestone uses a manually entered profile count and can pay out once.
+        int followers = Mod::get()->getSettingValue<int>("followers-current");
+        int goal = Mod::get()->getSettingValue<int>("followers-goal");
+        bool claimed = Mod::get()->getSettingValue<bool>("followers-reward-claimed");
+        if (goal > 0 && followers >= goal && !claimed) {
+            int stars = Mod::get()->getSettingValue<int>("followers-reward-stars");
+            int diamonds = Mod::get()->getSettingValue<int>("followers-reward-diamonds");
+            if (stars > 0) {
+                auto key = std::to_string(static_cast<int>(StatKey::Stars));
+                stats->incrementStat(key.c_str(), stars);
+            }
+            if (diamonds > 0) {
+                auto key = std::to_string(static_cast<int>(StatKey::Diamonds));
+                stats->incrementStat(key.c_str(), diamonds);
+            }
+            Mod::get()->setSettingValue<bool>("followers-reward-claimed", true);
+        }
 
         // Extra Demon count is awarded only after completing a Demon level.
         if (m_level && m_level->m_demon) {
@@ -721,6 +746,25 @@ class $modify(EncloPlayLayer, PlayLayer) {
         if (m_player1) m_player1->setOpacity((hidePlayer || ghostPlayer) ? playerOpacity : m_fields->p1OriginalOpacity);
         if (m_player2) m_player2->setOpacity((hidePlayer || ghostPlayer) ? playerOpacity : m_fields->p2OriginalOpacity);
 
+        // Gold and pulsing icon visuals; restore the original appearance when disabled.
+        bool goldIcons = Mod::get()->getSettingValue<bool>("gold-icons");
+        bool pulsingIcons = Mod::get()->getSettingValue<bool>("pulsing-icons");
+        if (!m_fields->iconVisualsSaved) {
+            if (m_player1) { m_fields->p1OriginalColor = m_player1->getColor(); m_fields->p1OriginalScale = m_player1->getScale(); }
+            if (m_player2) { m_fields->p2OriginalColor = m_player2->getColor(); m_fields->p2OriginalScale = m_player2->getScale(); }
+            m_fields->iconVisualsSaved = true;
+        }
+        m_fields->iconPulseTime += std::max(dt, 0.f) * 5.f;
+        float pulseScale = pulsingIcons ? (1.f + .12f * std::sin(m_fields->iconPulseTime)) : 1.f;
+        if (m_player1) {
+            m_player1->setColor(goldIcons ? ccc3(255, 195, 45) : m_fields->p1OriginalColor);
+            m_player1->setScale(m_fields->p1OriginalScale * pulseScale);
+        }
+        if (m_player2) {
+            m_player2->setColor(goldIcons ? ccc3(255, 195, 45) : m_fields->p2OriginalColor);
+            m_player2->setScale(m_fields->p2OriginalScale * pulseScale);
+        }
+
         // Hitborders uses the game's built-in object hitbox/debug overlay.
         bool showHitborders = Mod::get()->getSettingValue<bool>("hitborders");
         if (showHitborders) {
@@ -827,6 +871,11 @@ class $modify(EncloPlayLayer, PlayLayer) {
 
         restoreTrailVisibility();
         restoreRainbowTrail();
+        if (m_fields->iconVisualsSaved) {
+            if (m_player1) { m_player1->setColor(m_fields->p1OriginalColor); m_player1->setScale(m_fields->p1OriginalScale); }
+            if (m_player2) { m_player2->setColor(m_fields->p2OriginalColor); m_player2->setScale(m_fields->p2OriginalScale); }
+            m_fields->iconVisualsSaved = false;
+        }
         if (m_fields->playerOpacitySaved) {
             if (m_player1) m_player1->setOpacity(m_fields->p1OriginalOpacity);
             if (m_player2) m_player2->setOpacity(m_fields->p2OriginalOpacity);
