@@ -62,6 +62,7 @@ namespace {
         Mod::get()->setSettingValue<bool>("noclip", false);
         Mod::get()->setSettingValue<bool>("icon-hack", false);
         Mod::get()->setSettingValue<bool>("jump-hack", false);
+        Mod::get()->setSettingValue<bool>("super-jump", false);
         Mod::get()->setSettingValue<bool>("auto-collect-coins", false);
         Mod::get()->setSettingValue<bool>("custom-reward", false);
         Mod::get()->setSettingValue<bool>("speedhack", false);
@@ -84,6 +85,7 @@ protected:
     CCMenuItemToggler* m_noclipToggle = nullptr;
     CCMenuItemToggler* m_iconHackToggle = nullptr;
     CCMenuItemToggler* m_jumpHackToggle = nullptr;
+    CCMenuItemToggler* m_superJumpToggle = nullptr;
     CCMenuItemToggler* m_autoCoinsToggle = nullptr;
     CCMenuItemToggler* m_rewardToggle = nullptr;
     CCMenuItemToggler* m_speedHackToggle = nullptr;
@@ -169,6 +171,7 @@ public:
         addToggle("Hitborders", 292.f, 126.f, Mod::get()->getSettingValue<bool>("hitborders"), menu_selector(EncloHacksPanel::onHitborders));
         addToggle("Hide Player", 292.f, 102.f, Mod::get()->getSettingValue<bool>("hide-player"), menu_selector(EncloHacksPanel::onHidePlayer));
         addToggle("Ghost Player", 292.f, 78.f, Mod::get()->getSettingValue<bool>("ghost-player"), menu_selector(EncloHacksPanel::onGhostPlayer));
+        m_superJumpToggle = addToggle("Super Jump", 292.f, 30.f, Mod::get()->getSettingValue<bool>("super-jump"), menu_selector(EncloHacksPanel::onSuperJump), true);
 
         auto actionMenu = CCMenu::create();
         actionMenu->setPosition({0.f, 0.f});
@@ -223,6 +226,7 @@ public:
             if (m_noclipToggle) m_noclipToggle->toggle(false);
             if (m_iconHackToggle) m_iconHackToggle->toggle(false);
             if (m_jumpHackToggle) m_jumpHackToggle->toggle(false);
+            if (m_superJumpToggle) m_superJumpToggle->toggle(false);
             if (m_autoCoinsToggle) m_autoCoinsToggle->toggle(false);
             if (m_rewardToggle) m_rewardToggle->toggle(false);
             if (m_speedHackToggle) m_speedHackToggle->toggle(false);
@@ -255,6 +259,10 @@ public:
 
     void onJumpHack(CCObject* sender) {
         setCheatToggle("jump-hack", sender, m_jumpHackToggle);
+    }
+
+    void onSuperJump(CCObject* sender) {
+        setCheatToggle("super-jump", sender, m_superJumpToggle);
     }
 
     void onAutoCoins(CCObject* sender) {
@@ -510,9 +518,19 @@ class $modify(EncloPlayLayer, PlayLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
         bool isJumpInput = isPlayer1 && button == static_cast<int>(PlayerButton::Jump);
         bool newJumpPress = isJumpInput && down && !m_fields->jumpButtonHeld;
+        bool wasOnGround = isJumpInput && m_player1 && m_player1->m_isOnGround;
         if (isJumpInput) m_fields->jumpButtonHeld = down;
 
         PlayLayer::handleButton(down, button, isPlayer1);
+
+        // Boost the initial grounded jump while preserving the direction of gravity.
+        if (newJumpPress && wasOnGround && m_player1 &&
+            Mod::get()->getSettingValue<bool>("super-jump") && !safeModeEnabled()) {
+            double velocity = m_player1->getYVelocity();
+            if (velocity * m_player1->flipMod() > 0.0) {
+                m_player1->setYVelocity(velocity * 1.7, 0);
+            }
+        }
 
         if (!newJumpPress ||
             !Mod::get()->getSettingValue<bool>("jump-hack") ||
