@@ -360,6 +360,10 @@ protected:
     EncloHacksPanel* m_panel = nullptr;
     bool m_touching = false;
     bool m_moved = false;
+    bool m_compact = false;
+    CCNode* m_icon = nullptr;
+    SimplePlayer* m_face = nullptr;
+    CCLabelBMFont* m_letter = nullptr;
     CCPoint m_offset = CCPointZero;
 
 public:
@@ -384,12 +388,28 @@ public:
         setAnchorPoint({.5f, .5f});
         icon->setPosition({getContentSize().width * .5f, getContentSize().height * .5f});
         addChild(icon, 1);
-        auto letter = CCLabelBMFont::create("E", "bigFont.fnt");
-        if (letter) {
-            letter->setColor(ccc3(205, 155, 255));
-            letter->setScale(0.82f);
-            letter->setPosition({visualSize.width * 0.5f, visualSize.height * 0.5f});
-            icon->addChild(letter, 10);
+        m_icon = icon;
+
+        auto gm = GameManager::sharedState();
+        m_face = SimplePlayer::create(1);
+        if (m_face && gm) {
+            m_face->updatePlayerFrame(gm->getPlayerFrame(), IconType::Cube);
+            m_face->setColors(
+                gm->colorForIdx(gm->getPlayerColor()),
+                gm->colorForIdx(gm->getPlayerColor2())
+            );
+            m_face->updateColors();
+            m_face->setScale(0.48f);
+            m_face->setPosition({visualSize.width * .5f, visualSize.height * .5f});
+            icon->addChild(m_face, 10);
+        }
+
+        m_letter = CCLabelBMFont::create("E", "bigFont.fnt");
+        if (m_letter) {
+            m_letter->setColor(ccc3(205, 155, 255));
+            m_letter->setScale(0.42f);
+            m_letter->setPosition({visualSize.width * .82f, visualSize.height * .82f});
+            icon->addChild(m_letter, 11);
         }
         return true;
     }
@@ -404,22 +424,23 @@ public:
         return nullptr;
     }
 
-    void onEnter() override {
-        CCNode::onEnter();
-        CCDirector::get()->getTouchDispatcher()->addTargetedDelegate(this, -128, true);
-    }
-
     void setCompactMode(bool compact) {
         m_compact = compact;
         if (m_face) m_face->setVisible(!compact);
         if (m_letter) {
             m_letter->setVisible(true);
-            m_letter->setString(compact ? "E" : "E");
             m_letter->setScale(compact ? 0.82f : 0.42f);
             auto size = m_icon ? m_icon->getContentSize() : CCSize(0.f, 0.f);
-            m_letter->setPosition(compact ? CCPoint(size.width * .5f, size.height * .5f) : CCPoint(size.width * .82f, size.height * .82f));
+            m_letter->setPosition(compact
+                ? CCPoint(size.width * .5f, size.height * .5f)
+                : CCPoint(size.width * .82f, size.height * .82f));
         }
-        if (m_icon) m_icon->setOpacity(compact ? 170 : 255);
+        if (m_icon) m_icon->setOpacity(compact ? 190 : 255);
+    }
+
+    void onEnter() override {
+        CCNode::onEnter();
+        CCDirector::get()->getTouchDispatcher()->addTargetedDelegate(this, -128, true);
     }
 
     void onExit() override {
@@ -464,6 +485,11 @@ public:
         m_touching = false;
     }
 };
+
+void EncloHacksPanel::onHideBall(CCObject*) {
+    if (m_floatingButton) m_floatingButton->setCompactMode(true);
+    setVisible(false);
+}
 
 class $modify(EncloPlayLayer, PlayLayer) {
     struct Fields {
