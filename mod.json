@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -97,6 +97,22 @@
       "type": "int",
       "name": "Custom Demon Keys",
       "description": "Extra demon keys per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-silver-coins": {
+      "type": "int",
+      "name": "Custom Silver Coins",
+      "description": "Extra user (silver) coins per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-gold-coins": {
+      "type": "int",
+      "name": "Custom Gold Coins",
+      "description": "Extra secret (gold) coins per completed level when Custom Reward is enabled.",
       "default": 0,
       "min": 0,
       "max": 1000000
