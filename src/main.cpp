@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <BadgesAPI.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
@@ -75,6 +76,31 @@ namespace {
             object->m_objectType == GameObjectType::SecretCoin
         );
     }
+}
+
+
+$execute {
+    BadgesAPI::registerBadge(
+        "enclopat.enclo-hacks-badge",
+        "Enclo Hacks",
+        "Official Enclo Hacks badge for Enclopat.",
+        [] {
+            auto badge = CCNode::create();
+            badge->setContentSize({ 38.f, 20.f });
+            auto bg = CCLayerColor::create({ 112, 34, 220, 255 }, 38.f, 20.f);
+            if (bg) badge->addChild(bg);
+            auto label = CCLabelBMFont::create("EH", "goldFont.fnt");
+            if (label) {
+                label->setPosition({ 19.f, 10.f });
+                label->setScale(.42f);
+                badge->addChild(label);
+            }
+            return badge;
+        },
+        [] (const Badge& badge, const UserInfo& info) {
+            if (info.userName == "Enclopat") BadgesAPI::showBadge(badge);
+        }
+    );
 }
 
 class EncloHacksPanel : public CCNode {
