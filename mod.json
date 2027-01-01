@@ -5,9 +5,9 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "developer": "Enclopat",
-  "description": "Draggable floating cube-face hack menu with compact E restore mode and gameplay tools.",
+  "description": "Fixed gameplay floating logo visibility; draggable cube-face hack menu.",
   "settings": {
     "disable-shake": {
       "type": "bool",
