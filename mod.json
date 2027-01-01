@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -243,6 +243,12 @@
       "type": "bool",
       "name": "Pulsing Icons",
       "description": "Makes player icons gently pulse in size during gameplay.",
+      "default": false
+    },
+    "super-jump": {
+      "type": "bool",
+      "name": "Super Jump",
+      "description": "Increases the initial grounded jump height by 70%. Disabled by Safe Mode.",
       "default": false
     }
   },
