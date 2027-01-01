@@ -371,20 +371,17 @@ public:
         if (!CCNode::init()) return false;
         m_panel = panel;
 
-        auto icon = CircleButtonSprite::createWithSpriteFrameName(
-            "enclo-button.png"_spr,
-            0.72f,
-            CircleBaseColor::DarkPurple,
-            CircleBaseSize::Big
-        );
+        // Load the mod asset as a texture-backed sprite. CircleButtonSprite expects
+        // a cached game sprite-frame name and silently fails for a standalone mod PNG.
+        auto icon = CCSprite::create("enclo-button.png"_spr);
         if (!icon) {
             log::error("Enclo floating button: could not load circle button sprite");
             return false;
         }
 
-        icon->setScale(1.05f);
+        icon->setScale(0.82f);
         auto visualSize = icon->getContentSize();
-        setContentSize({visualSize.width * 1.05f, visualSize.height * 1.05f});
+        setContentSize({visualSize.width * 0.82f, visualSize.height * 0.82f});
         setAnchorPoint({.5f, .5f});
         icon->setPosition({getContentSize().width * .5f, getContentSize().height * .5f});
         addChild(icon, 1);
@@ -767,7 +764,7 @@ class $modify(EncloPlayLayer, PlayLayer) {
                 (win.height - 340.f) / 2.f
             });
             m_fields->panel->setVisible(false);
-            scene->addChild(m_fields->panel, 10001);
+            this->addChild(m_fields->panel, 100001);
         }
 
         m_fields->button = EncloFloatingButton::create(m_fields->panel);
@@ -777,7 +774,7 @@ class $modify(EncloPlayLayer, PlayLayer) {
                 win.width - buttonSize.width * .5f - 12.f,
                 win.height * .5f
             });
-            scene->addChild(m_fields->button, 10002);
+            this->addChild(m_fields->button, 100002);
             if (m_fields->panel) m_fields->panel->setFloatingButton(m_fields->button);
             log::info("Enclo Hacks: floating circular button attached to gameplay scene");
         } else {
@@ -789,14 +786,14 @@ class $modify(EncloPlayLayer, PlayLayer) {
             m_fields->countersLabel->setScale(0.38f);
             m_fields->countersLabel->setPosition({win.width * 0.5f, win.height - 16.f});
             m_fields->countersLabel->setVisible(Mod::get()->getSettingValue<bool>("show-counters"));
-            scene->addChild(m_fields->countersLabel, 10003);
+            this->addChild(m_fields->countersLabel, 100003);
         }
         m_fields->progressLabel = CCLabelBMFont::create("Progress: 0%", "bigFont.fnt");
         if (m_fields->progressLabel) {
             m_fields->progressLabel->setScale(0.38f);
             m_fields->progressLabel->setPosition({win.width * 0.5f, win.height - 32.f});
             m_fields->progressLabel->setVisible(Mod::get()->getSettingValue<bool>("show-progress"));
-            scene->addChild(m_fields->progressLabel, 10003);
+            this->addChild(m_fields->progressLabel, 100003);
         }
 
         m_fields->added = m_fields->button != nullptr;
