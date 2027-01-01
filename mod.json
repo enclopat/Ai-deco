@@ -5,7 +5,7 @@
   },
   "id": "enclopat.enclo-hacks",
   "name": "Enclo Hacks",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "developer": "Enclopat",
   "description": "have over 100+ hacks!",
   "settings": {
@@ -100,6 +100,150 @@
       "default": 0,
       "min": 0,
       "max": 1000000
+    }
+  },
+  "settings": {
+    "disable-shake": {
+      "type": "bool",
+      "name": "Disable Screen Shake",
+      "description": "Blocks camera shake during gameplay.",
+      "default": false
+    },
+    "noclip": {
+      "type": "bool",
+      "name": "Noclip",
+      "description": "Prevents player death. Cheat hack; disabled by Safe Mode.",
+      "default": false
+    },
+    "safe-mode": {
+      "type": "bool",
+      "name": "Safe Mode",
+      "description": "Disables cheat features in Enclo Hacks. This does not certify modified runs as safe for online leaderboards.",
+      "default": false
+    },
+    "auto-safe-mode": {
+      "type": "bool",
+      "name": "Auto Safe Mode",
+      "description": "Temporarily enables Safe Mode while a level is open.",
+      "default": false
+    },
+    "hitbox-trail": {
+      "type": "bool",
+      "name": "Hitbox Trail",
+      "description": "Draws a purple trail following the player.",
+      "default": false
+    },
+    "icon-hack": {
+      "type": "bool",
+      "name": "Icon Hack",
+      "description": "Unlocks icon and color choices in the garage locally.",
+      "default": false
+    },
+    "jump-hack": {
+      "type": "bool",
+      "name": "Jump Hack",
+      "description": "Allows an extra jump while airborne.",
+      "default": false
+    },
+    "auto-collect-coins": {
+      "type": "bool",
+      "name": "Auto Collect Coins",
+      "description": "Collects secret and user coins when an attempt resets.",
+      "default": false
+    },
+    "coins-tracer": {
+      "type": "bool",
+      "name": "Coins Tracer",
+      "description": "Draws lines from the player to uncollected secret and user coins.",
+      "default": false
+    },
+    "custom-reward": {
+      "type": "bool",
+      "name": "Custom Reward",
+      "description": "Adds the configured rewards after a non-practice, non-test level completion. Disabled by Safe Mode.",
+      "default": false
+    },
+    "reward-stars": {
+      "type": "int",
+      "name": "Custom Stars",
+      "description": "Extra stars per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-moons": {
+      "type": "int",
+      "name": "Custom Moons",
+      "description": "Extra moons per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-diamonds": {
+      "type": "int",
+      "name": "Custom Diamonds",
+      "description": "Extra diamonds per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "reward-keys": {
+      "type": "int",
+      "name": "Custom Demon Keys",
+      "description": "Extra demon keys per completed level when Custom Reward is enabled.",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "speedhack": {
+      "type": "bool",
+      "name": "Speedhack",
+      "description": "Changes game speed using the multiplier below. Disabled by Safe Mode.",
+      "default": false
+    },
+    "speed-multiplier": {
+      "type": "float",
+      "name": "Speedhack Multiplier",
+      "description": "Game speed from 1x to 100x while Speedhack is enabled.",
+      "default": 2.0,
+      "min": 1.0,
+      "max": 100.0
+    },
+    "practice-music-sync": {
+      "type": "bool",
+      "name": "Practice Music Sync",
+      "description": "Enables the game's practice-mode music synchronization flag.",
+      "default": false
+    },
+    "disable-trails": {
+      "type": "bool",
+      "name": "Disable Trails",
+      "description": "Hides regular and wave player trails.",
+      "default": false
+    },
+    "rainbow-trail": {
+      "type": "bool",
+      "name": "Rainbow Trail",
+      "description": "Cycles the colour of regular and wave player trails.",
+      "default": false
+    },
+    "auto-clicker": {
+      "type": "bool",
+      "name": "Auto Clicker",
+      "description": "Automatically clicks at 10 clicks per second. Disabled by Safe Mode.",
+      "default": false
+    },
+    "frame-stepper": {
+      "type": "bool",
+      "name": "Frame Stepper",
+      "description": "Freezes the level and advances one 240 Hz physics tick each time Step 1 Frame is pressed. Disabled by Safe Mode.",
+      "default": false
+    },
+    "hitborders": {
+      "type": "bool",
+      "name": "Hitborders",
+      "description": "Shows the game's built-in object hitbox/debug outlines.",
+      "default": false
     }
   },
   "resources": {
