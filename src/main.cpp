@@ -577,6 +577,9 @@ class $modify(EncloPlayLayer, PlayLayer) {
         addReward(StatKey::Moons, "reward-moons");
         addReward(StatKey::Diamonds, "reward-diamonds");
         addReward(StatKey::Keys, "reward-keys");
+        // Silver coins are user coins; gold coins are secret coins.
+        addReward(StatKey::UserCoins, "reward-silver-coins");
+        addReward(StatKey::SecretCoins, "reward-gold-coins");
 
         // Extra Demon count is awarded only after completing a Demon level.
         if (m_level && m_level->m_demon) {
